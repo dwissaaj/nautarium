@@ -2,6 +2,7 @@ mod audio;
 mod database;
 mod project;
 mod pyrust;
+mod error;
 
 use database::ProjectState;
 

@@ -19,11 +19,11 @@ export default function AudioLayout({
 }) {
   const project = useProjectState((state) => state.project);
 
-  if (!project) {
-    return (
-      <NoProject />
-    );
-  }
+  // if (!project) {
+  //   return (
+  //     <NoProject />
+  //   );
+  // }
 
   return (
     <section className="font-sans bg-default flex min-h-full w-full flex-col gap-8 px-6 py-8 md:px-10 md:py-10">
