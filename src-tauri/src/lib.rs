@@ -21,9 +21,11 @@ use crate::project::project::{
     create_project,
     open_project,
 };
-use crate::audio::asr::whisper::{
-    transcribe_audio,
-    load_whisper
+use crate::audio::asr::{
+    whisper::transcribe_audio,
+    whisper::load_whisper,
+    store::store_audio_file,
+    store::delete_audio_file
 };
 
 #[tauri::command]
@@ -50,7 +52,9 @@ pub fn run() {
             open_project,
             load_whisper,
             transcribe_audio,
-            run_python
+            run_python,
+            store_audio_file,
+            delete_audio_file
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

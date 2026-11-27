@@ -3,9 +3,10 @@
 import { useState, createElement } from "react";
 import { toast } from "@heroui/react";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
-import { open, save } from "@tauri-apps/plugin-dialog";
+
 import type { ErrorCode } from "@/app/lib/error/error";
 import { asrApi } from "./asr-api";
+import type { Transcription } from "./asr-api";
 
 function normalizeError(error: unknown): ErrorCode {
   if (
@@ -33,11 +34,14 @@ export function useTranscriptHandler() {
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [isModelLoaded, setIsModelLoaded] = useState(false);
 
-  const [transcription, setTranscription] = useState("");
+  const [transcription, setTranscription] =
+    useState<Transcription | null>(null);
+
   const [error, setError] = useState<ErrorCode | null>(null);
-  const [audioPath, setAudioPath] = useState<string | null>(null);
-  const [isSelecting, setIsSelecting] = useState(false);
+
   async function loadModel() {
+    if (isLoadingModel || isModelLoaded) return;
+
     setIsLoadingModel(true);
     setError(null);
 
@@ -64,54 +68,20 @@ export function useTranscriptHandler() {
     }
   }
 
-  async function handleSelectAudio() {
-    setIsSelecting(true);
+  async function transcribe(audioId: string, language?: string) {
+    if (!audioId || !isModelLoaded || isTranscribing) return null;
 
-    try {
-      const selectedFile = await open({
-        title: "Select Audio File",
-        multiple: false,
-        directory: false,
-        filters: [
-          {
-            name: "Audio Files",
-            extensions: ["wav", "mp3", "m4a", "flac", "ogg"],
-          },
-        ],
-      });
-
-      if (!selectedFile || Array.isArray(selectedFile)) {
-        return;
-      }
-
-      setAudioPath(selectedFile);
-
-      toast("Audio file selected.", {
-        description: selectedFile.split("/").pop(),
-        indicator: createElement(CheckCircle2),
-        variant: "success",
-      });
-    } catch (error) {
-      toast("Failed to select audio file.", {
-        description: error instanceof Error ? error.message : String(error),
-        indicator: createElement(AlertCircle),
-        variant: "danger",
-      });
-    } finally {
-      setIsSelecting(false);
-    }
-  }
-  async function transcribe(audioPath: string, language?: string) {
     setIsTranscribing(true);
     setError(null);
-    setTranscription("");
+    setTranscription(null);
 
     try {
-      const result = await asrApi.transcribe(audioPath, language);
+      const result = await asrApi.transcribe(audioId, language);
+
       setTranscription(result);
 
       toast("Transcription completed.", {
-        description: "Your audio has been transcribed successfully.",
+        description: "Your transcript has been saved to the project.",
         indicator: createElement(CheckCircle2),
         variant: "success",
       });
@@ -141,6 +111,5 @@ export function useTranscriptHandler() {
     error,
     loadModel,
     transcribe,
-    handleSelectAudio
   };
 }

@@ -1,37 +1,23 @@
 import { invoke } from "@tauri-apps/api/core";
-import { open } from "@tauri-apps/plugin-dialog";
+
+export interface Transcription {
+  id: string;
+  audioId: string;
+  text: string;
+  language: string | null;
+}
 
 export const asrApi = {
-  async selectAudioFile(): Promise<string | null> {
-    const file = await open({
-      title: "Select Audio File",
-      multiple: false,
-      directory: false,
-      filters: [
-        {
-          name: "Audio Files",
-          extensions: ["wav", "mp3", "m4a", "flac", "ogg"],
-        },
-      ],
-    });
-
-    if (!file || Array.isArray(file)) {
-      return null;
-    }
-
-    return file;
-  },
-
   loadModel(): Promise<void> {
     return invoke("load_whisper");
   },
 
   transcribe(
-    audioPath: string,
+    audioId: string,
     language?: string,
-  ): Promise<string> {
+  ): Promise<Transcription> {
     return invoke("transcribe_audio", {
-      audioPath,
+      audioId,
       language,
     });
   },
