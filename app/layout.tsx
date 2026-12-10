@@ -23,7 +23,7 @@ export default function RootLayout({
       <body
         className={`${fontsans.variable} ${fontmono.variable} min-h-dvh overflow-hidden`}
       >
-        <Toast.Provider placement="top end" />
+        <Toast.Provider placement="top" />
 
         <Providers>
           <div className="flex h-dvh w-full overflow-hidden">

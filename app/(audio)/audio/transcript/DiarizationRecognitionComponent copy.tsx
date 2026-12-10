@@ -1,49 +1,69 @@
 "use client";
 
 import { useState } from "react";
+import { Button, Typography, Chip , Label, ProgressBar} from "@heroui/react";
+import { Users } from "lucide-react";
 
-import {
-  Button,
-  Typography,
-  Chip,
-} from "@heroui/react";
+import { diarizationApi } from "@/app/lib/audio/diarization-api";
+import DiarizationModelSection from "./DiarizationSection";
+import SpeakerSettingsSection from "./SpeakerSection";
 
-import {
-  BrainCircuit,
-  Users,
-  Minus,
-  Plus,
-  AudioLines,
-} from "lucide-react";
+interface DiarizationRecognitionComponentProps {
+  audioId: string | null;
+}
 
-export default function DiarizationRecognitionComponent() {
+export default function DiarizationRecognitionComponent({
+  audioId,
+}: DiarizationRecognitionComponentProps) {
   const [isLoadingModel, setIsLoadingModel] = useState(false);
   const [isModelLoaded, setIsModelLoaded] = useState(false);
   const [isDiarizing, setIsDiarizing] = useState(false);
 
-  const [speakerMode, setSpeakerMode] = useState<"auto" | "manual">("auto");
+  const [isManualCount, setIsManualCount] = useState(false);
   const [speakerCount, setSpeakerCount] = useState(2);
 
-  // Temporary UI simulation.
-  // Replace with the Rust/Python command later.
   async function loadModel() {
+    if (isLoadingModel || isModelLoaded) return;
+
     setIsLoadingModel(true);
 
     try {
-      // TODO: Invoke Python diarization model loader.
+      const response = await diarizationApi.loadModel();
+
+      console.log("Diarization model:", response);
       setIsModelLoaded(true);
+    } catch (error) {
+      console.error("Failed to load diarization model:", error);
     } finally {
       setIsLoadingModel(false);
     }
   }
 
   async function diarizeAudio() {
-    if (!isModelLoaded) return;
+    if (!isModelLoaded || !audioId || isDiarizing) return;
 
     setIsDiarizing(true);
 
     try {
-      // TODO: Invoke Rust command with audioId and speaker settings.
+      const segments = await diarizationApi.diarize(
+        audioId,
+        isManualCount ? speakerCount : undefined,
+      );
+
+      console.log("Diarization results:", segments);
+    } catch (error) {
+      console.error("Speaker diarization failed:", error);
+
+      if (error instanceof Error) {
+        console.error("Error name:", error.name);
+        console.error("Error message:", error.message);
+        console.error("Error stack:", error.stack);
+      } else {
+        console.error(
+          "Error details:",
+          JSON.stringify(error, Object.getOwnPropertyNames(Object(error)), 2),
+        );
+      }
     } finally {
       setIsDiarizing(false);
     }
@@ -51,7 +71,6 @@ export default function DiarizationRecognitionComponent() {
 
   return (
     <div className="flex flex-col gap-5 border-t border-default-300 pt-4">
-
       {/* Header */}
       <div className="flex items-center justify-between">
         <Typography className="font-sans" type="h2">
@@ -67,126 +86,53 @@ export default function DiarizationRecognitionComponent() {
         Identify different speakers and determine when each speaker is talking.
       </Typography>
 
-      {/* Model */}
-      <div className="flex flex-col gap-3">
-        <Typography className="font-sans font-semibold" type="h3">
-          Diarization Model
-        </Typography>
+      {/* Section 1: Model */}
+      <DiarizationModelSection
+        isLoading={isLoadingModel}
+        isLoaded={isModelLoaded}
+        onLoad={loadModel}
+      />
 
-        <Button
-          className="w-full"
-          variant="secondary"
-          onPress={loadModel}
-          isDisabled={isLoadingModel || isModelLoaded}
-        >
-          <BrainCircuit className="size-4" />
-
-          {isLoadingModel
-            ? "Loading diarization model..."
-            : isModelLoaded
-              ? "Diarization model ready"
-              : "Load diarization model"}
-        </Button>
-      </div>
-
-      {/* Speaker settings */}
-      <div className="flex flex-col gap-3 border-t border-default-300 pt-4">
-        <Typography className="font-sans font-semibold" type="h3">
-          Speaker Settings
-        </Typography>
-
-        <Typography className="font-sans text-default-500" type="body">
-          Choose how Nautarium should determine the number of speakers.
-        </Typography>
-
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            variant={speakerMode === "auto" ? "primary" : "secondary"}
-            onPress={() => setSpeakerMode("auto")}
-          >
-            Automatic
-          </Button>
-
-          <Button
-            variant={speakerMode === "manual" ? "primary" : "secondary"}
-            onPress={() => setSpeakerMode("manual")}
-          >
-            Specify count
-          </Button>
-        </div>
-
-        {speakerMode === "auto" ? (
-          <div className="flex items-center gap-3 rounded-lg border border-default-300 p-3">
-            <AudioLines className="size-5 text-default-500" />
-
-            <div className="flex flex-col">
-              <Typography className="font-medium">
-                Automatic speaker detection
-              </Typography>
-
-              <Typography className="text-default-500" type="body">
-                Let the model estimate the number of speakers.
-              </Typography>
-            </div>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between rounded-lg border border-default-300 p-3">
-            <div className="flex flex-col gap-1">
-              <Typography className="font-medium">
-                Expected speakers
-              </Typography>
-
-              <Typography className="text-default-500" type="body">
-                Specify the number of speakers in the recording.
-              </Typography>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <Button
-                isIconOnly
-                variant="secondary"
-                size="sm"
-                onPress={() =>
-                  setSpeakerCount((count) => Math.max(1, count - 1))
-                }
-                isDisabled={speakerCount <= 1}
-              >
-                <Minus className="size-4" />
-              </Button>
-
-              <Typography className="font-semibold tabular-nums">
-                {speakerCount}
-              </Typography>
-
-              <Button
-                isIconOnly
-                variant="secondary"
-                size="sm"
-                onPress={() =>
-                  setSpeakerCount((count) => Math.min(20, count + 1))
-                }
-                isDisabled={speakerCount >= 20}
-              >
-                <Plus className="size-4" />
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
+      {/* Section 2: Speaker Settings */}
+      <SpeakerSettingsSection
+        isEnabled={isModelLoaded}
+        isManualCount={isManualCount}
+        speakerCount={speakerCount}
+        onManualCountChange={setIsManualCount}
+        onSpeakerCountChange={setSpeakerCount}
+      />
 
       {/* Action */}
-      <div className="border-t border-default-300 pt-4">
+      <div className="flex flex-col gap-3 border-t border-default-300 pt-4">
         <Button
           className="w-full"
           onPress={diarizeAudio}
-          isDisabled={!isModelLoaded || isDiarizing}
+          isDisabled={!isModelLoaded || !audioId || isDiarizing}
         >
           <Users className="size-4" />
-
-          {isDiarizing
-            ? "Identifying speakers..."
-            : "Identify speakers"}
+          {isDiarizing ? "Identifying speakers..." : "Identify speakers"}
         </Button>
+
+        {isDiarizing && (
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <Typography className="text-default-500" type="body">
+                Processing audio and identifying speakers...
+              </Typography>
+
+              <Typography className="text-default-500" type="body">
+                Please wait
+              </Typography>
+            </div>
+
+            <ProgressBar isIndeterminate aria-label="Loading" className="w-64">
+      <Label>Process...Larger Audio longer the process</Label>
+      <ProgressBar.Track>
+        <ProgressBar.Fill />
+      </ProgressBar.Track>
+    </ProgressBar>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+
 import { invoke } from "@tauri-apps/api/core";
 
 export interface Transcription {
@@ -19,6 +20,14 @@ export const asrApi = {
     return invoke("transcribe_audio", {
       audioId,
       language,
+    });
+  },
+
+  getTranscription(
+    audioId: string,
+  ): Promise<Transcription | null> {
+    return invoke("get_transcription", {
+      audioId,
     });
   },
 };

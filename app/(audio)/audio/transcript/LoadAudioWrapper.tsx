@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -32,6 +33,8 @@ const steps = [
 
 export default function LoadAudioWrapper() {
   const [activeStep, setActiveStep] = useState(1);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const [hasTranscription, setHasTranscription] = useState(false);
 
   const {
     audioPath,
@@ -47,8 +50,22 @@ export default function LoadAudioWrapper() {
     ? audioPath.split(/[\\/]/).pop()
     : null;
 
+  function canAccessStep(stepId: number) {
+    if (stepId === 1) return true;
+    if (stepId === 2) return Boolean(audioId);
+    if (stepId === 3) {
+      return Boolean(audioId && hasTranscription);
+    }
+
+    return false;
+  }
+
   function nextStep() {
-    setActiveStep((current) => Math.min(current + 1, 3));
+    const next = activeStep + 1;
+
+    if (next <= 3 && canAccessStep(next)) {
+      setActiveStep(next);
+    }
   }
 
   function previousStep() {
@@ -87,7 +104,6 @@ export default function LoadAudioWrapper() {
                     </Drawer.Header>
 
                     <Drawer.Body className="flex flex-col gap-6">
-
                       {/* Step navigation */}
                       <div className="flex items-center justify-between gap-2">
                         {steps.map((step, index) => {
@@ -102,19 +118,20 @@ export default function LoadAudioWrapper() {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  if (step.id === 1 || audioId) {
+                                  if (canAccessStep(step.id)) {
                                     setActiveStep(step.id);
                                   }
                                 }}
-                                disabled={step.id > 1 && !audioId}
+                                disabled={!canAccessStep(step.id)}
                                 className={`
                                   flex size-9 items-center justify-center rounded-full border
                                   transition-colors
-                                  ${isActive
-                                    ? "border-accent bg-accent text-accent-foreground"
-                                    : isCompleted
-                                      ? "border-success bg-success text-success-foreground"
-                                      : "border-default-300 text-default-500"
+                                  ${
+                                    isActive
+                                      ? "border-accent bg-accent text-accent-foreground"
+                                      : isCompleted
+                                        ? "border-success bg-success text-success-foreground"
+                                        : "border-default-300 text-default-500"
                                   }
                                   disabled:cursor-not-allowed disabled:opacity-40
                                 `}
@@ -158,14 +175,22 @@ export default function LoadAudioWrapper() {
                           <Button
                             className="w-full"
                             onPress={handleSelectAudio}
-                            isDisabled={isSelecting || isSaving || isDeleting}
+                            isDisabled={
+                              Boolean(audioId) ||
+                              isSelecting ||
+                              isSaving ||
+                              isDeleting
+                            }
                           >
                             <FolderOpen className="size-4" />
-                            {isSelecting
-                              ? "Selecting audio..."
-                              : isSaving
-                                ? "Saving to project..."
-                                : "Browse audio files"}
+
+                            {audioId
+                              ? "Audio already loaded"
+                              : isSelecting
+                                ? "Selecting audio..."
+                                : isSaving
+                                  ? "Saving to project..."
+                                  : "Browse audio files"}
                           </Button>
 
                           <Typography type="h2">
@@ -195,10 +220,20 @@ export default function LoadAudioWrapper() {
                               <Button
                                 className="w-full"
                                 variant="danger"
-                                onPress={deleteAudioFile}
-                                isDisabled={!audioId || isDeleting || isSaving}
+                                onPress={async () => {
+                                  await deleteAudioFile();
+                                  setHasTranscription(false);
+                                  setActiveStep(1);
+                                }}
+                                isDisabled={
+                                  !audioId ||
+                                  isDeleting ||
+                                  isSaving ||
+                                  isTranscribing
+                                }
                               >
                                 <Trash2 className="size-4" />
+
                                 {isDeleting
                                   ? "Deleting..."
                                   : "Delete from project"}
@@ -214,14 +249,19 @@ export default function LoadAudioWrapper() {
 
                       {/* Step 2: Speech Recognition */}
                       {activeStep === 2 && (
-                        <SpeechRecognitionComponent />
+                        <SpeechRecognitionComponent
+                          audioId={audioId}
+                          onTranscribingChange={setIsTranscribing}
+                          onTranscriptionChange={setHasTranscription}
+                        />
                       )}
 
                       {/* Step 3: Speaker Diarization */}
                       {activeStep === 3 && (
-                        <DiarizationRecognitionComponent />
+                        <DiarizationRecognitionComponent
+                          audioId={audioId}
+                        />
                       )}
-
                     </Drawer.Body>
 
                     <Drawer.Footer>
@@ -240,8 +280,10 @@ export default function LoadAudioWrapper() {
                           onPress={nextStep}
                           isDisabled={
                             (activeStep === 1 && !audioId) ||
+                            (activeStep === 2 && !hasTranscription) ||
                             isSaving ||
-                            isDeleting
+                            isDeleting ||
+                            isTranscribing
                           }
                         >
                           Continue

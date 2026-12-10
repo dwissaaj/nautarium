@@ -1,3 +1,4 @@
+
 mod audio;
 mod database;
 mod project;
@@ -7,7 +8,9 @@ mod error;
 use database::ProjectState;
 
 use crate::pyrust::{
-    run_python
+    ping_python,
+    run_python,
+    load_diarization_model,
 };
 
 use crate::database::task::task::{
@@ -21,12 +24,19 @@ use crate::project::project::{
     create_project,
     open_project,
 };
-use crate::audio::asr::{
-    whisper::transcribe_audio,
-    whisper::load_whisper,
-    store::store_audio_file,
-    store::delete_audio_file
+use crate::audio::asr::audio_file::{
+    get_audio::get_audio_file,
+    store_audio::store_audio_file,
+    delete_audio::delete_audio_file
 };
+
+use crate::audio::asr::process_audio::{
+    diarize_audio::diarize_audio,
+    transcribe_audio::transcribe_audio,
+    transcribe_data::get_transcription
+};
+use crate::audio::asr::whisper::load_whisper;
+
 
 #[tauri::command]
 fn greet(name: &str) -> String {
@@ -42,6 +52,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(ProjectState::default())
         .manage(audio::asr::WhisperState::default())
+        .manage(pyrust::PythonState::default())
         .invoke_handler(tauri::generate_handler![
             greet,
             create_task,
@@ -53,9 +64,14 @@ pub fn run() {
             load_whisper,
             transcribe_audio,
             run_python,
+            load_diarization_model,
+            ping_python,
+            get_audio_file,
             store_audio_file,
-            delete_audio_file
+            delete_audio_file,
+            get_transcription,
+            diarize_audio
         ])
         .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .expect("error while running Tauri application");
 }
