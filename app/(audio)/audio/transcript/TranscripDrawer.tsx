@@ -1,17 +1,10 @@
-
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 import { useAudioFile } from "@/app/lib/audio/use-audio-file";
 
-import {
-  Button,
-  Card,
-  Typography,
-  Drawer,
-  Chip,
-} from "@heroui/react";
+import { Button, Card, Typography, Drawer, Chip } from "@heroui/react";
 
 import {
   AudioLines,
@@ -22,16 +15,21 @@ import {
   Check,
 } from "lucide-react";
 
-import SpeechRecognitionComponent from "./SpeechRecognitionComponent";
-import DiarizationRecognitionComponent from "./DiarizationRecognitionComponent";
-
+import SpeechRecognitionComponent from "../../../../components/(home)/asr/SpeechRecognitionSection";
+import DiarizationRecognitionComponent from "../../../../components/(home)/asr/DiarizationRecognitionSection";
+import AudioLoadSection from "@/components/(home)/asr/LoadAudioSection";
 const steps = [
   { id: 1, label: "Load Audio" },
   { id: 2, label: "Transcription" },
   { id: 3, label: "Diarization" },
 ];
 
-export default function LoadAudioWrapper() {
+interface LoadAudioWrapperProps {
+  onAudioIdChange: (audioId: string | null) => void;
+}
+export default function LoadAudioWrapper({
+  onAudioIdChange,
+}: LoadAudioWrapperProps) {
   const [activeStep, setActiveStep] = useState(1);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [hasTranscription, setHasTranscription] = useState(false);
@@ -45,10 +43,10 @@ export default function LoadAudioWrapper() {
     handleSelectAudio,
     deleteAudioFile,
   } = useAudioFile();
-
-  const audioFileName = audioPath
-    ? audioPath.split(/[\\/]/).pop()
-    : null;
+  useEffect(() => {
+    onAudioIdChange(audioId ?? null);
+  }, [audioId, onAudioIdChange]);
+  const audioFileName = audioPath ? audioPath.split(/[\\/]/).pop() : null;
 
   function canAccessStep(stepId: number) {
     if (stepId === 1) return true;
@@ -90,9 +88,7 @@ export default function LoadAudioWrapper() {
 
           <Card.Content className="space-y-4 px-5 py-5 font-sans">
             <Drawer>
-              <Button variant="primary">
-                Load Data
-              </Button>
+              <Button variant="primary">Load Data</Button>
 
               <Drawer.Backdrop>
                 <Drawer.Content placement="right">
@@ -163,88 +159,20 @@ export default function LoadAudioWrapper() {
 
                       {/* Step 1: Load Audio */}
                       {activeStep === 1 && (
-                        <div className="flex flex-col gap-4">
-                          <Typography type="h2">
-                            Load Audio
-                          </Typography>
-
-                          <Typography className="text-default-500" type="body">
-                            Select an audio recording to import into your project.
-                          </Typography>
-
-                          <Button
-                            className="w-full"
-                            onPress={handleSelectAudio}
-                            isDisabled={
-                              Boolean(audioId) ||
-                              isSelecting ||
-                              isSaving ||
-                              isDeleting
-                            }
-                          >
-                            <FolderOpen className="size-4" />
-
-                            {audioId
-                              ? "Audio already loaded"
-                              : isSelecting
-                                ? "Selecting audio..."
-                                : isSaving
-                                  ? "Saving to project..."
-                                  : "Browse audio files"}
-                          </Button>
-
-                          <Typography type="h2">
-                            Selected Audio
-                          </Typography>
-
-                          {audioPath ? (
-                            <div className="flex flex-col gap-3 rounded-lg border border-default-300 p-3">
-                              <div className="flex items-center gap-2 min-w-0">
-                                <AudioLines className="size-5 shrink-0" />
-
-                                <Typography className="truncate">
-                                  {audioFileName}
-                                </Typography>
-                              </div>
-
-                              {audioId ? (
-                                <Chip color="success">
-                                  Saved to project
-                                </Chip>
-                              ) : (
-                                <Chip color="warning">
-                                  Not saved
-                                </Chip>
-                              )}
-
-                              <Button
-                                className="w-full"
-                                variant="danger"
-                                onPress={async () => {
-                                  await deleteAudioFile();
-                                  setHasTranscription(false);
-                                  setActiveStep(1);
-                                }}
-                                isDisabled={
-                                  !audioId ||
-                                  isDeleting ||
-                                  isSaving ||
-                                  isTranscribing
-                                }
-                              >
-                                <Trash2 className="size-4" />
-
-                                {isDeleting
-                                  ? "Deleting..."
-                                  : "Delete from project"}
-                              </Button>
-                            </div>
-                          ) : (
-                            <Typography className="text-default-500">
-                              No audio selected.
-                            </Typography>
-                          )}
-                        </div>
+                        <AudioLoadSection
+                          audioId={audioId ?? null}
+                          audioPath={audioPath ?? null}
+                          isSelecting={isSelecting}
+                          isSaving={isSaving}
+                          isDeleting={isDeleting}
+                          isTranscribing={isTranscribing}
+                          onSelectAudio={handleSelectAudio}
+                          onDeleteAudio={deleteAudioFile}
+                          onAudioDeleted={() => {
+                            setHasTranscription(false);
+                            setActiveStep(1);
+                          }}
+                        />
                       )}
 
                       {/* Step 2: Speech Recognition */}
@@ -258,18 +186,13 @@ export default function LoadAudioWrapper() {
 
                       {/* Step 3: Speaker Diarization */}
                       {activeStep === 3 && (
-                        <DiarizationRecognitionComponent
-                          audioId={audioId}
-                        />
+                        <DiarizationRecognitionComponent audioId={audioId} />
                       )}
                     </Drawer.Body>
 
                     <Drawer.Footer>
                       {activeStep > 1 && (
-                        <Button
-                          variant="secondary"
-                          onPress={previousStep}
-                        >
+                        <Button variant="secondary" onPress={previousStep}>
                           <ChevronLeft className="size-4" />
                           Previous
                         </Button>

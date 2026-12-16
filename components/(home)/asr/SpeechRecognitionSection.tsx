@@ -201,7 +201,7 @@ export default function SpeechRecognitionComponent({
                         )}
                       </div>
 
-                      <Typography className="break-words text-xs text-default-700">
+                      <Typography className="wrap-break-word text-xs text-default-700">
                         {log.message}
                       </Typography>
                     </div>

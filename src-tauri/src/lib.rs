@@ -19,7 +19,7 @@ use crate::database::task::task::{
     get_tasks,
     update_task,
 };
-use crate::database::asr::diarization;
+use crate::database::asr::transcribe::{get_data::get_transcript_results};
 
 use crate::project::project::{
     create_project,
@@ -71,7 +71,8 @@ pub fn run() {
             store_audio_file,
             delete_audio_file,
             get_transcription,
-            diarize_audio
+            diarize_audio,
+            get_transcript_results,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tauri application");
