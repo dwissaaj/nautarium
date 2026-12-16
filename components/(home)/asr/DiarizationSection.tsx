@@ -26,9 +26,9 @@ export default function DiarizationModelSection({
 
       <Button
         className="w-full"
+        isDisabled={isLoading || isLoaded}
         variant="secondary"
         onPress={onLoad}
-        isDisabled={isLoading || isLoaded}
       >
         <BrainCircuit className="size-4" />
 

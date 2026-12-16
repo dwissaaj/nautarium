@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import LoadAudioWrapper from "./TranscripDrawer";
+
 import TranscriptResults from "../../../../components/(home)/asr/TranscribionTable";
+
+import LoadAudioWrapper from "./TranscripDrawer";
 
 export default function Page() {
   const [audioId, setAudioId] = useState<string | null>(null);
@@ -12,10 +14,7 @@ export default function Page() {
       <LoadAudioWrapper onAudioIdChange={setAudioId} />
 
       <div className="mt-8 flex w-full">
-        <TranscriptResults
-          audioId={audioId ?? undefined}
-          segments={[]}
-        />
+        <TranscriptResults audioId={audioId ?? undefined} segments={[]} />
       </div>
     </div>
   );

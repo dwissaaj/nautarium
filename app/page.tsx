@@ -12,8 +12,6 @@ import { DiscordIcon, GithubIcon } from "@/components/icons";
 export default function HomePage() {
   const { language } = useLanguage();
 
-
-
   const t = useTranslations("Home");
 
   return (

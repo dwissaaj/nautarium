@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -7,16 +8,7 @@ import {
   ColorSwatch,
   Label,
 } from "@heroui/react";
-export const DEFAULT_COLORS = [
-  "#3B82F6",
-  "#EF4444",
-  "#10B981",
-  "#F59E0B",
-  "#8B5CF6",
-  "#EC4899",
-  "#06B6D4",
-  "#F97316",
-];
+
 interface ColorSpeakerProps {
   speakerLabel: string;
   color: string;
@@ -52,8 +44,8 @@ export default function ColorSpeaker({
         <ColorSlider
           aria-label={`${speakerLabel} hue`}
           channel="hue"
-          colorSpace="hsb"
           className="gap-1 px-1"
+          colorSpace="hsb"
         >
           <Label>Hue</Label>
           <ColorSlider.Output />

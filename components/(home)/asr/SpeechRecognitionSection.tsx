@@ -1,17 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-
-import {
-  Button,
-  Typography,
-  ProgressBar,
-  Label,
-} from "@heroui/react";
-
+import { Button, Typography, ProgressBar, Label } from "@heroui/react";
 import { BrainCircuit, FileText, Terminal } from "lucide-react";
 
-import { useTranscriptHandler } from "@/app/lib/audio/use-transcript-handler";
+import { useTranscriptHandler } from "@/app/lib/audio/handler/use-transcript-handler";
 
 interface SpeechRecognitionComponentProps {
   audioId: string | null;
@@ -45,6 +38,7 @@ export default function SpeechRecognitionComponent({
   useEffect(() => {
     if (!audioId) {
       onTranscriptionChange(false);
+
       return;
     }
 
@@ -92,9 +86,9 @@ export default function SpeechRecognitionComponent({
 
       <Button
         className="w-full"
+        isDisabled={isLoadingModel || isModelLoaded}
         variant="secondary"
         onPress={loadModel}
-        isDisabled={isLoadingModel || isModelLoaded}
       >
         <BrainCircuit className="size-4" />
 
@@ -107,13 +101,10 @@ export default function SpeechRecognitionComponent({
 
       <Button
         className="w-full"
-        onPress={handleTranscribe}
         isDisabled={
-          !audioId ||
-          !isModelLoaded ||
-          isTranscribing ||
-          isLoadingTranscription
+          !audioId || !isModelLoaded || isTranscribing || isLoadingTranscription
         }
+        onPress={handleTranscribe}
       >
         {isTranscribing
           ? "Transcribing..."
@@ -126,22 +117,18 @@ export default function SpeechRecognitionComponent({
         <div className="flex items-center gap-2">
           <FileText className="size-4" />
 
-          <Typography type="h3">
-            Transcript Preview
-          </Typography>
+          <Typography type="h3">Transcript Preview</Typography>
         </div>
 
         {(isTranscribing || isLoadingTranscription) && (
           <ProgressBar
-            size="lg"
-            color="accent"
             isIndeterminate
             aria-label={
-              isTranscribing
-                ? "Transcribing audio"
-                : "Loading transcript"
+              isTranscribing ? "Transcribing audio" : "Loading transcript"
             }
             className="w-full"
+            color="accent"
+            size="lg"
           >
             <Label>
               {isTranscribing
@@ -160,9 +147,7 @@ export default function SpeechRecognitionComponent({
             <div className="flex items-center gap-2">
               <Terminal className="size-4 text-default-500" />
 
-              <Typography type="h3">
-                Transcription Logs
-              </Typography>
+              <Typography type="h3">Transcription Logs</Typography>
 
               <Typography className="ml-auto text-xs text-default-500">
                 {progressLogs.length} events
@@ -212,8 +197,9 @@ export default function SpeechRecognitionComponent({
           </div>
         )}
 
-        {!isTranscribing && !isLoadingTranscription && (
-          transcriptText ? (
+        {!isTranscribing &&
+          !isLoadingTranscription &&
+          (transcriptText ? (
             <>
               <div className="max-h-48 overflow-y-auto">
                 <Typography className="whitespace-pre-wrap text-default-600">
@@ -230,8 +216,7 @@ export default function SpeechRecognitionComponent({
             <Typography className="text-default-500">
               No transcript available. Load Whisper and transcribe your audio.
             </Typography>
-          )
-        )}
+          ))}
       </div>
     </div>
   );

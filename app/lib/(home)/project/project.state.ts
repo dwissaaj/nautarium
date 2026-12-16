@@ -1,5 +1,6 @@
-import { create } from "zustand";
 import type { ProjectStateDto } from "./project.dto";
+
+import { create } from "zustand";
 
 interface ProjectState extends ProjectStateDto {
   setProject: (project: ProjectStateDto["project"]) => void;

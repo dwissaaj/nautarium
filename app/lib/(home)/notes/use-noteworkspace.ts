@@ -124,7 +124,7 @@ export default function useTasksWorkspace() {
         description: getErrorMessage(error),
         variant: "danger",
       });
-     }
+    }
   };
 
   return {

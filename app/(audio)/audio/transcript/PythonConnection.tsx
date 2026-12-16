@@ -2,15 +2,8 @@
 
 import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-
 import { Button, Card, Chip, Typography } from "@heroui/react";
-
-import {
-  CheckCircle2,
-  CircleAlert,
-  LoaderCircle,
-  Play,
-} from "lucide-react";
+import { CheckCircle2, CircleAlert, LoaderCircle, Play } from "lucide-react";
 
 type ConnectionStatus = "idle" | "connecting" | "connected" | "error";
 
@@ -37,16 +30,14 @@ export default function PythonConnectionTest() {
       setStatus("connected");
     } catch (error) {
       setStatus("error");
-      setMessage(
-        error instanceof Error ? error.message : String(error)
-      );
+      setMessage(error instanceof Error ? error.message : String(error));
     }
   }
 
   return (
     <Card className="flex flex-col gap-4 p-4">
       <div className="flex items-center justify-between">
-        <Typography type="h3" className="font-semibold">
+        <Typography className="font-semibold" type="h3">
           Python Connection
         </Typography>
 
@@ -66,15 +57,15 @@ export default function PythonConnectionTest() {
         </Chip>
       </div>
 
-      <Typography type="body" className="text-default-500">
-        Test communication between Nautarium Rust and the persistent
-        Python worker.
+      <Typography className="text-default-500" type="body">
+        Test communication between Nautarium Rust and the persistent Python
+        worker.
       </Typography>
 
       <Button
         className="w-full"
-        onPress={testConnection}
         isDisabled={status === "connecting"}
+        onPress={testConnection}
       >
         {status === "connecting" ? (
           <LoaderCircle className="size-4 animate-spin" />
@@ -95,10 +86,8 @@ export default function PythonConnectionTest() {
             )}
 
             <div className="flex min-w-0 flex-col gap-1">
-              <Typography className="font-medium">
-                Ping response
-              </Typography>
-              <Typography type="body" className="break-all text-default-500">
+              <Typography className="font-medium">Ping response</Typography>
+              <Typography className="break-all text-default-500" type="body">
                 {message}
               </Typography>
             </div>
@@ -106,13 +95,8 @@ export default function PythonConnectionTest() {
 
           {echoResponse && (
             <div className="flex flex-col gap-1">
-              <Typography className="font-medium">
-                Echo response
-              </Typography>
-              <Typography
-                type="body"
-                className="break-all text-default-500"
-              >
+              <Typography className="font-medium">Echo response</Typography>
+              <Typography className="break-all text-default-500" type="body">
                 {echoResponse}
               </Typography>
             </div>

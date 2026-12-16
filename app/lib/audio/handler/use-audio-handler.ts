@@ -1,50 +1,19 @@
-
 "use client";
+
+import type { AudioFileState } from "../audio.state";
 
 import { useEffect, useState, createElement } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { toast } from "@heroui/react";
-import {
-  AlertCircle,
-  CheckCircle2,
-  Trash2,
-} from "lucide-react";
+import { AlertCircle, CheckCircle2, Trash2 } from "lucide-react";
 
-import type { AudioFileState } from "./audio.state";
-import type { ErrorCode } from "@/app/lib/error/error";
+import { AudioFileMetadata } from "../audio.dto";
 
-interface AudioFileMetadata {
-  id: string;
-  fileName: string;
-  fileFormat: string | null;
-  fileSize: number;
-}
-
-function normalizeError(error: unknown): ErrorCode {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    "describe" in error &&
-    "priority" in error
-  ) {
-    return error as ErrorCode;
-  }
-
-  return {
-    code: 3000,
-    describe: "An error occurred while processing audio.",
-    errorLog: error instanceof Error ? error.message : String(error),
-    location: "audio::store::frontend",
-    priority: "high",
-    timestamp: Math.floor(Date.now() / 1000),
-  };
-}
+import { normalizeError } from "@/app/lib/error/error";
 
 export function useAudioFile() {
-  const [audioPath, setAudioPath] =
-    useState<AudioFileState["audioPath"]>(null);
+  const [audioPath, setAudioPath] = useState<AudioFileState["audioPath"]>(null);
 
   const [isSelecting, setIsSelecting] =
     useState<AudioFileState["isSelecting"]>(false);
@@ -60,7 +29,7 @@ export function useAudioFile() {
     async function restoreAudioFile() {
       try {
         const savedAudio = await invoke<AudioFileMetadata | null>(
-          "get_audio_file"
+          "get_audio_file",
         );
 
         if (cancelled) return;
@@ -97,13 +66,7 @@ export function useAudioFile() {
   }, []);
 
   async function handleSelectAudio() {
-    if (
-      audioId ||
-      isSelecting ||
-      isSaving ||
-      isDeleting ||
-      isLoadingAudio
-    ) {
+    if (audioId || isSelecting || isSaving || isDeleting || isLoadingAudio) {
       return;
     }
 
@@ -161,7 +124,7 @@ export function useAudioFile() {
     if (!audioId || isDeleting || isSaving) return;
 
     const confirmed = window.confirm(
-      "Permanently delete this audio recording from your project? This action cannot be undone."
+      "Permanently delete this audio recording from your project? This action cannot be undone.",
     );
 
     if (!confirmed) return;

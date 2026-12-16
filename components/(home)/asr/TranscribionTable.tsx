@@ -1,24 +1,27 @@
+
 "use client";
-
-import { useEffect, useMemo, useState } from "react";
-
-import { Button, Input, Table, Pagination, EmptyState } from "@heroui/react";
-
-import { useTranscribeResultsHandler } from "@/app/lib/audio/use-transcribe-api";
 
 import type {
   TranscriptResultSegment as TranscriptSegment,
-  TranscriptResultSpeaker,
-} from "@/app/lib/audio/diarization-api";
-import { Search } from "lucide-react";
-import ColorSpeaker, { DEFAULT_COLORS } from "./SpeakerColor";
+} from "@/app/lib/audio/audio.dto";
 
-export interface TranscriptSpeaker {
-  id: string;
-  label: string;
-  name: string;
-  color: string;
-}
+import { useMemo, useState } from "react";
+import {
+  Button,
+  Input,
+  Table,
+  Pagination,
+  EmptyState,
+} from "@heroui/react";
+
+import { Search } from "lucide-react";
+
+import ColorSpeaker from "./SpeakerColor";
+
+import { useTranscribeResultsHandler } from "@/app/lib/audio/handler/use-transcribe-handler";
+
+import { useSpeakers,TranscriptSpeaker } from "@/app/lib/audio/handler/use-speaker-handler";
+
 
 interface TranscriptResultsProps {
   audioId?: string;
@@ -50,43 +53,23 @@ export default function TranscriptResults({
     loadTranscriptResults,
   } = useTranscribeResultsHandler();
 
-  const [speakers, setSpeakers] =
-    useState<TranscriptSpeaker[]>(initialSpeakers);
-
   const [search, setSearch] = useState("");
-
-  useEffect(() => {
-    if (!audioId) return;
-
-    void loadTranscriptResults(audioId);
-  }, [audioId]);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const displayedSegments: TranscriptSegment[] =
     transcriptResults?.segments ?? segments;
 
-  useEffect(() => {
-    if (!transcriptResults) return;
-
-    const mappedSpeakers: TranscriptSpeaker[] = transcriptResults.speakers.map(
-      (speaker: TranscriptResultSpeaker) => ({
-        id: String(speaker.id),
-        label: String(speaker.label),
-        name: String(speaker.name || speaker.label),
-        color: String(speaker.color || "#3B82F6"),
-      }),
-    );
-
-    setSpeakers(mappedSpeakers);
-    onSpeakersChange?.(mappedSpeakers);
-  }, [transcriptResults]);
-
-  const speakerMap = useMemo(
-    () =>
-      new Map<string, TranscriptSpeaker>(
-        speakers.map((speaker) => [speaker.label, speaker]),
-      ),
-    [speakers],
-  );
+  const {
+    speakers,
+    speakerMap,
+    addMissingSpeakers,
+    updateSpeaker,
+  } = useSpeakers({
+    initialSpeakers,
+    transcriptResults,
+    displayedSegments,
+    onSpeakersChange,
+  });
 
   const filteredSegments = useMemo(
     () =>
@@ -96,43 +79,6 @@ export default function TranscriptResults({
     [displayedSegments, search],
   );
 
-  const addMissingSpeakers = () => {
-    const labels = [
-      ...new Set(
-        displayedSegments
-          .map((segment) => segment.speaker)
-          .filter((label): label is string => Boolean(label)),
-      ),
-    ];
-
-    const existing = new Set(speakers.map((speaker) => speaker.label));
-
-    const missingSpeakers: TranscriptSpeaker[] = labels
-      .filter((label) => !existing.has(label))
-      .map((label, index) => ({
-        id: label,
-        label,
-        name: label.replace("SPEAKER_", "Speaker "),
-        color:
-          DEFAULT_COLORS[(speakers.length + index) % DEFAULT_COLORS.length],
-      }));
-
-    const updated = [...speakers, ...missingSpeakers];
-
-    setSpeakers(updated);
-    onSpeakersChange?.(updated);
-  };
-  const updateSpeaker = (
-    speakerLabel: string,
-    updates: Partial<TranscriptSpeaker>,
-  ) => {
-    setSpeakers((previousSpeakers) =>
-      previousSpeakers.map((speaker) =>
-        speaker.label === speakerLabel ? { ...speaker, ...updates } : speaker,
-      ),
-    );
-  };
-  const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 20;
 
   const totalPages = Math.max(
@@ -144,6 +90,7 @@ export default function TranscriptResults({
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage,
   );
+
   return (
     <div className="flex w-full flex-col gap-6">
       {/* Header */}
@@ -159,8 +106,8 @@ export default function TranscriptResults({
         <div className="flex gap-2">
           {audioId && (
             <Button
-              variant="secondary"
               isDisabled={isLoadingTranscriptResults}
+              variant="secondary"
               onPress={() => void loadTranscriptResults(audioId)}
             >
               {isLoadingTranscriptResults ? "Loading..." : "Reload Results"}
@@ -174,26 +121,48 @@ export default function TranscriptResults({
       </div>
 
       {/* Speakers */}
-      {speakers.map((speaker) => (
-        <div key={speaker.id}>
-          <ColorSpeaker
-            speakerLabel={speaker.label}
-            color={speaker.color}
-            onColorChange={(color) => updateSpeaker(speaker.label, { color })}
-          />
+      <div className="flex flex-col gap-3">
+        {speakers.map((speaker) => (
+          <div
+            key={speaker.id}
+            className="flex flex-wrap items-center gap-3"
+          >
+            <span className="min-w-24 font-medium">
+              {speaker.label}
+            </span>
 
-          {/* Keep your existing speaker name Input here */}
-        </div>
-      ))}
+            <Input
+              aria-label={`${speaker.label} name`}
+              placeholder="Speaker name"
+              value={speaker.name}
+              onChange={(event) =>
+                updateSpeaker(speaker.label, {
+                  name: event.target.value,
+                })
+              }
+            />
+
+            <ColorSpeaker
+              color={speaker.color}
+              speakerLabel={speaker.label}
+              onColorChange={(color) =>
+                updateSpeaker(speaker.label, { color })
+              }
+            />
+          </div>
+        ))}
+      </div>
 
       {/* Transcript search */}
-      {/* Transcript search and table */}
       <div className="flex flex-col gap-3">
         <Input
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search transcript..."
           aria-label="Search transcript"
+          placeholder="Search transcript..."
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setCurrentPage(1);
+          }}
         />
 
         {isLoadingTranscriptResults ? (
@@ -224,50 +193,54 @@ export default function TranscriptResults({
                       </EmptyState>
                     )}
                   >
-                    {paginatedSegments.map((segment: TranscriptSegment) => {
-                      const speaker = segment.speaker
-                        ? speakerMap.get(segment.speaker)
-                        : undefined;
+                    {paginatedSegments.map(
+                      (segment: TranscriptSegment) => {
+                        const speaker = segment.speaker
+                          ? speakerMap.get(segment.speaker)
+                          : undefined;
 
-                      return (
-                        <Table.Row key={segment.id}>
-                          <Table.Cell>
-                            <span className="whitespace-nowrap text-xs tabular-nums text-default-500">
-                              {formatTime(segment.start)} –{" "}
-                              {formatTime(segment.end)}
-                            </span>
-                          </Table.Cell>
+                        return (
+                          <Table.Row key={segment.id}>
+                            <Table.Cell>
+                              <span className="whitespace-nowrap text-xs tabular-nums text-default-500">
+                                {formatTime(segment.start)} –{" "}
+                                {formatTime(segment.end)}
+                              </span>
+                            </Table.Cell>
 
-                          <Table.Cell>
-                            {speaker ? (
-                              <span
-                                className="inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium"
-                                style={{
-                                  backgroundColor: `${speaker.color}20`,
-                                  color: speaker.color,
-                                }}
-                              >
+                            <Table.Cell>
+                              {speaker ? (
                                 <span
-                                  className="h-2 w-2 rounded-full"
-                                  style={{ backgroundColor: speaker.color }}
-                                />
-                                {speaker.name}
-                              </span>
-                            ) : (
-                              <span className="text-xs text-default-400">
-                                Unassigned
-                              </span>
-                            )}
-                          </Table.Cell>
+                                  className="inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium"
+                                  style={{
+                                    backgroundColor: `${speaker.color}20`,
+                                    color: speaker.color,
+                                  }}
+                                >
+                                  <span
+                                    className="h-2 w-2 rounded-full"
+                                    style={{
+                                      backgroundColor: speaker.color,
+                                    }}
+                                  />
+                                  {speaker.name}
+                                </span>
+                              ) : (
+                                <span className="text-xs text-default-400">
+                                  Unassigned
+                                </span>
+                              )}
+                            </Table.Cell>
 
-                          <Table.Cell>
-                            <p className="whitespace-pre-wrap text-sm leading-6">
-                              {segment.text}
-                            </p>
-                          </Table.Cell>
-                        </Table.Row>
-                      );
-                    })}
+                            <Table.Cell>
+                              <p className="whitespace-pre-wrap text-sm leading-6">
+                                {segment.text}
+                              </p>
+                            </Table.Cell>
+                          </Table.Row>
+                        );
+                      },
+                    )}
                   </Table.Body>
                 </Table.Content>
               </Table.ScrollContainer>
@@ -290,7 +263,9 @@ export default function TranscriptResults({
                       <Pagination.Previous
                         isDisabled={currentPage === 1}
                         onPress={() =>
-                          setCurrentPage((page) => Math.max(1, page - 1))
+                          setCurrentPage((page) =>
+                            Math.max(1, page - 1),
+                          )
                         }
                       >
                         <Pagination.PreviousIcon />

@@ -2,7 +2,6 @@
 
 import { Button, Drawer } from "@heroui/react";
 import { Settings } from "lucide-react";
-import { useTheme } from "next-themes";
 
 import { AppearanceDrawer } from "./AppreanceDrawer";
 
@@ -10,7 +9,6 @@ import { appearanceConfig } from "@/config/setting/site";
 import { useLanguage } from "@/components/language/language-provider";
 
 export function SettingsDrawer({ collapsed }: { collapsed: boolean }) {
-
   const { language } = useLanguage();
 
   const t = appearanceConfig[language];

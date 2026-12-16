@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Button, Chip, Typography } from "@heroui/react";
@@ -27,9 +26,7 @@ export default function AudioLoadSection({
   onDeleteAudio,
   onAudioDeleted,
 }: AudioLoadSectionProps) {
-  const audioFileName = audioPath
-    ? audioPath.split(/[\\/]/).pop()
-    : null;
+  const audioFileName = audioPath ? audioPath.split(/[\\/]/).pop() : null;
 
   async function handleDelete() {
     await onDeleteAudio();
@@ -46,13 +43,8 @@ export default function AudioLoadSection({
 
       <Button
         className="w-full"
+        isDisabled={Boolean(audioId) || isSelecting || isSaving || isDeleting}
         onPress={onSelectAudio}
-        isDisabled={
-          Boolean(audioId) ||
-          isSelecting ||
-          isSaving ||
-          isDeleting
-        }
       >
         <FolderOpen className="size-4" />
 
@@ -72,9 +64,7 @@ export default function AudioLoadSection({
           <div className="flex min-w-0 items-center gap-2">
             <AudioLines className="size-5 shrink-0" />
 
-            <Typography className="truncate">
-              {audioFileName}
-            </Typography>
+            <Typography className="truncate">{audioFileName}</Typography>
           </div>
 
           {audioId ? (
@@ -85,26 +75,17 @@ export default function AudioLoadSection({
 
           <Button
             className="w-full"
+            isDisabled={!audioId || isDeleting || isSaving || isTranscribing}
             variant="danger"
             onPress={handleDelete}
-            isDisabled={
-              !audioId ||
-              isDeleting ||
-              isSaving ||
-              isTranscribing
-            }
           >
             <Trash2 className="size-4" />
 
-            {isDeleting
-              ? "Deleting..."
-              : "Delete from project"}
+            {isDeleting ? "Deleting..." : "Delete from project"}
           </Button>
         </div>
       ) : (
-        <Typography className="text-default-500">
-          No audio selected.
-        </Typography>
+        <Typography className="text-default-500">No audio selected.</Typography>
       )}
     </div>
   );

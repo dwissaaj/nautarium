@@ -1,22 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
-
-import { useAudioFile } from "@/app/lib/audio/use-audio-file";
-
-import { Button, Card, Typography, Drawer, Chip } from "@heroui/react";
-
-import {
-  AudioLines,
-  FolderOpen,
-  Trash2,
-  ChevronLeft,
-  ChevronRight,
-  Check,
-} from "lucide-react";
+import { Button, Card, Typography, Drawer } from "@heroui/react";
+import { ChevronLeft, ChevronRight, Check } from "lucide-react";
 
 import SpeechRecognitionComponent from "../../../../components/(home)/asr/SpeechRecognitionSection";
 import DiarizationRecognitionComponent from "../../../../components/(home)/asr/DiarizationRecognitionSection";
+
+import { useAudioFile } from "@/app/lib/audio/handler/use-audio-handler";
 import AudioLoadSection from "@/components/(home)/asr/LoadAudioSection";
 const steps = [
   { id: 1, label: "Load Audio" },
@@ -43,10 +34,10 @@ export default function LoadAudioWrapper({
     handleSelectAudio,
     deleteAudioFile,
   } = useAudioFile();
+
   useEffect(() => {
     onAudioIdChange(audioId ?? null);
   }, [audioId, onAudioIdChange]);
-  const audioFileName = audioPath ? audioPath.split(/[\\/]/).pop() : null;
 
   function canAccessStep(stepId: number) {
     if (stepId === 1) return true;
@@ -112,13 +103,6 @@ export default function LoadAudioWrapper({
                               className="flex flex-1 flex-col items-center gap-2"
                             >
                               <button
-                                type="button"
-                                onClick={() => {
-                                  if (canAccessStep(step.id)) {
-                                    setActiveStep(step.id);
-                                  }
-                                }}
-                                disabled={!canAccessStep(step.id)}
                                 className={`
                                   flex size-9 items-center justify-center rounded-full border
                                   transition-colors
@@ -131,6 +115,13 @@ export default function LoadAudioWrapper({
                                   }
                                   disabled:cursor-not-allowed disabled:opacity-40
                                 `}
+                                disabled={!canAccessStep(step.id)}
+                                type="button"
+                                onClick={() => {
+                                  if (canAccessStep(step.id)) {
+                                    setActiveStep(step.id);
+                                  }
+                                }}
                               >
                                 {isCompleted ? (
                                   <Check className="size-4" />
@@ -162,16 +153,16 @@ export default function LoadAudioWrapper({
                         <AudioLoadSection
                           audioId={audioId ?? null}
                           audioPath={audioPath ?? null}
-                          isSelecting={isSelecting}
-                          isSaving={isSaving}
                           isDeleting={isDeleting}
+                          isSaving={isSaving}
+                          isSelecting={isSelecting}
                           isTranscribing={isTranscribing}
-                          onSelectAudio={handleSelectAudio}
-                          onDeleteAudio={deleteAudioFile}
                           onAudioDeleted={() => {
                             setHasTranscription(false);
                             setActiveStep(1);
                           }}
+                          onDeleteAudio={deleteAudioFile}
+                          onSelectAudio={handleSelectAudio}
                         />
                       )}
 
@@ -200,7 +191,6 @@ export default function LoadAudioWrapper({
 
                       {activeStep < 3 && (
                         <Button
-                          onPress={nextStep}
                           isDisabled={
                             (activeStep === 1 && !audioId) ||
                             (activeStep === 2 && !hasTranscription) ||
@@ -208,6 +198,7 @@ export default function LoadAudioWrapper({
                             isDeleting ||
                             isTranscribing
                           }
+                          onPress={nextStep}
                         >
                           Continue
                           <ChevronRight className="size-4" />

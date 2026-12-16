@@ -9,7 +9,6 @@ export interface OpenProjectDto {
 
 export type ProjectCommandResponse = string;
 
-
 export interface ProjectDto {
   name: string;
   path: string;

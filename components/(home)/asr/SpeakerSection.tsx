@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Button, Switch, Typography } from "@heroui/react";
@@ -35,9 +34,7 @@ export default function SpeakerSettingsSection({
 
       <div className="flex items-center justify-between gap-4 rounded-lg border border-default-300 p-3">
         <div className="flex flex-col gap-1">
-          <Typography className="font-medium">
-            Specify speaker count
-          </Typography>
+          <Typography className="font-medium">Specify speaker count</Typography>
 
           <Typography className="text-default-500" type="body">
             {isManualCount
@@ -47,10 +44,10 @@ export default function SpeakerSettingsSection({
         </div>
 
         <Switch
+          aria-label="Specify speaker count"
+          isDisabled={!isEnabled}
           isSelected={isManualCount}
           onChange={onManualCountChange}
-          isDisabled={!isEnabled}
-          aria-label="Specify speaker count"
         >
           <Switch.Content>
             <Switch.Control>
@@ -63,9 +60,7 @@ export default function SpeakerSettingsSection({
       {isManualCount ? (
         <div className="flex items-center justify-between rounded-lg border border-default-300 p-3">
           <div className="flex flex-col gap-1">
-            <Typography className="font-medium">
-              Expected speakers
-            </Typography>
+            <Typography className="font-medium">Expected speakers</Typography>
 
             <Typography className="text-default-500" type="body">
               Specify the number of speakers in the recording.
@@ -75,13 +70,13 @@ export default function SpeakerSettingsSection({
           <div className="flex items-center gap-3">
             <Button
               isIconOnly
-              variant="secondary"
+              aria-label="Decrease speaker count"
+              isDisabled={!isEnabled || speakerCount <= 1}
               size="sm"
+              variant="secondary"
               onPress={() =>
                 onSpeakerCountChange(Math.max(1, speakerCount - 1))
               }
-              isDisabled={!isEnabled || speakerCount <= 1}
-              aria-label="Decrease speaker count"
             >
               <Minus className="size-4" />
             </Button>
@@ -92,13 +87,13 @@ export default function SpeakerSettingsSection({
 
             <Button
               isIconOnly
-              variant="secondary"
+              aria-label="Increase speaker count"
+              isDisabled={!isEnabled || speakerCount >= 20}
               size="sm"
+              variant="secondary"
               onPress={() =>
                 onSpeakerCountChange(Math.min(20, speakerCount + 1))
               }
-              isDisabled={!isEnabled || speakerCount >= 20}
-              aria-label="Increase speaker count"
             >
               <Plus className="size-4" />
             </Button>
