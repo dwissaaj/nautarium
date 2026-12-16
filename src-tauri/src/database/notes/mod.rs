@@ -2,6 +2,7 @@ pub mod notes;
 
 use duckdb::Connection;
 
+#[allow(dead_code)]
 pub fn initialize(connection: &Connection) -> Result<(), String> {
     connection.execute_batch(
         r#"

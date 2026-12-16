@@ -1,7 +1,9 @@
 pub mod task;
+pub mod notes;
+pub mod asr;
 
 use duckdb::Connection;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 pub struct ActiveProject {
     pub connection: Connection,
@@ -9,14 +11,15 @@ pub struct ActiveProject {
     pub path: String,
 }
 
+#[derive(Clone)]
 pub struct ProjectState {
-    pub active: Mutex<Option<ActiveProject>>,
+    pub active: Arc<Mutex<Option<ActiveProject>>>,
 }
 
 impl Default for ProjectState {
     fn default() -> Self {
         Self {
-            active: Mutex::new(None),
+            active: Arc::new(Mutex::new(None)),
         }
     }
 }

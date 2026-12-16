@@ -5,10 +5,12 @@ use tauri::State;
 use uuid::Uuid;
 use std::sync::Mutex;
 
+#[allow(dead_code)]
 pub struct DatabaseState {
     pub connection: Mutex<Connection>,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Serialize)]
 pub struct Note {
     pub id: String,
@@ -22,7 +24,7 @@ pub struct Note {
     pub updated_at: String,
 }
 
-// CREATE
+#[allow(dead_code)]
 #[tauri::command]
 pub fn create_note(
     state: State<'_, DatabaseState>,
@@ -39,7 +41,7 @@ pub fn create_note(
     get_by_id(&connection, &id)
 }
 
-// READ ONE
+#[allow(dead_code)]
 fn get_by_id(connection: &Connection, id: &str) -> Result<Note, String> {
     connection.query_row(
         r#"
@@ -65,7 +67,7 @@ fn get_by_id(connection: &Connection, id: &str) -> Result<Note, String> {
     ).map_err(|e| e.to_string())
 }
 
-// READ ALL
+#[allow(dead_code)]
 #[tauri::command]
 pub fn get_notes(
     state: State<'_, DatabaseState>,
@@ -99,8 +101,7 @@ pub fn get_notes(
         .map_err(|e| e.to_string())
 }
 
-// UPDATE
-#[tauri::command]
+#[allow(dead_code)]
 pub fn update_note(
     state: State<'_, DatabaseState>,
     id: String,
@@ -130,7 +131,7 @@ pub fn update_note(
     Ok(())
 }
 
-// DELETE
+#[allow(dead_code)]
 #[tauri::command]
 pub fn delete_note(
     state: State<'_, DatabaseState>,

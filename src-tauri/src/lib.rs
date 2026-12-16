@@ -19,6 +19,7 @@ use crate::database::task::task::{
     get_tasks,
     update_task,
 };
+use crate::database::asr::diarization;
 
 use crate::project::project::{
     create_project,

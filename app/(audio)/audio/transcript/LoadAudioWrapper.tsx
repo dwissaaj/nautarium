@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 
 import SpeechRecognitionComponent from "./SpeechRecognitionComponent";
-import DiarizationRecognitionComponent from "./DiarizationRecognitionComponent copy";
+import DiarizationRecognitionComponent from "./DiarizationRecognitionComponent";
 
 const steps = [
   { id: 1, label: "Load Audio" },

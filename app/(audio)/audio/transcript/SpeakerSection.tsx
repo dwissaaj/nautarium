@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button, Switch, Typography } from "@heroui/react";
@@ -49,10 +50,13 @@ export default function SpeakerSettingsSection({
           isSelected={isManualCount}
           onChange={onManualCountChange}
           isDisabled={!isEnabled}
+          aria-label="Specify speaker count"
         >
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
+          <Switch.Content>
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+          </Switch.Content>
         </Switch>
       </div>
 

@@ -1,3 +1,4 @@
+
 use std::path::Path;
 
 use duckdb::Connection;
@@ -6,10 +7,9 @@ use tauri::State;
 use crate::database::{
     ProjectState,
     ActiveProject,
-    task
+    task,
+    asr::diarization,
 };
-
-
 
 #[tauri::command]
 pub fn create_project(
@@ -65,6 +65,7 @@ pub fn create_project(
         })?;
 
     task::initialize(&connection)?;
+    diarization::initialize(&connection)?;
 
     connection
         .execute(
@@ -132,7 +133,8 @@ pub fn open_project(
         })?;
 
     task::initialize(&connection)?;
-
+    diarization::initialize(&connection)?;
+    println!("[NAUTARIUM] DuckDB database path: {}", path);
     let mut active = state
         .active
         .lock()

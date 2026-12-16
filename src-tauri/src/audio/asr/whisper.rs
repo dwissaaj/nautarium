@@ -8,9 +8,9 @@ use any_speech_to_text::{
     ModelType,
     SttConfig,
     SttModel,
+    TimestampGranularity,
     TranscriptionRequest,
 };
-
 
 use serde::Serialize;
 use tauri::{
@@ -20,11 +20,25 @@ use tauri::{
     State,
 };
 
-
 use crate::error::{ErrorCode, ErrorPriority};
 
 pub struct WhisperState {
     pub(crate) model: Arc<Mutex<Option<Box<dyn SttModel>>>>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WhisperSegment {
+    pub start: f64,
+    pub end: f64,
+    pub text: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct WhisperOutput {
+    pub text: String,
+    pub language: Option<String>,
+    pub segments: Vec<WhisperSegment>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -79,11 +93,11 @@ impl WhisperState {
         Ok(())
     }
 
-pub(crate) fn transcribe(
-    &self,
-    audio_path: PathBuf,
-    language: Option<String>,
-) -> Result<String, ErrorCode> {
+    pub(crate) fn transcribe(
+        &self,
+        audio_path: PathBuf,
+        language: Option<String>,
+    ) -> Result<WhisperOutput, ErrorCode> {
         let model = self.model.lock().map_err(|error| {
             ErrorCode::new(
                 2003,
@@ -106,7 +120,8 @@ pub(crate) fn transcribe(
 
         let mut request = TranscriptionRequest::new(
             AudioInput::from_file(audio_path),
-        );
+        )
+        .with_timestamp_granularity(TimestampGranularity::Segment);
 
         if let Some(language) = language {
             request = request.with_language(language);
@@ -122,7 +137,58 @@ pub(crate) fn transcribe(
             )
         })?;
 
-        Ok(result.text)
+        println!(
+            "[WHISPER DEBUG] Full text length: {}",
+            result.text.len()
+        );
+
+        println!(
+            "[WHISPER DEBUG] Raw segments returned: {}",
+            result.segments.len()
+        );
+
+        println!(
+            "[WHISPER DEBUG] Detected language: {:?}",
+            result.language
+        );
+
+        for (index, segment) in result.segments.iter().take(5).enumerate() {
+            println!(
+                "[WHISPER DEBUG] Segment {}: start={}, end={}, text={}",
+                index,
+                segment.start_s,
+                segment.end_s,
+                segment.text
+            );
+        }
+
+        let segments: Vec<WhisperSegment> = result
+            .segments
+            .iter()
+            .filter(|segment| {
+                segment.start_s.is_finite()
+                    && segment.end_s.is_finite()
+                    && segment.start_s >= 0.0
+                    && segment.end_s > segment.start_s
+                    && !segment.text.trim().is_empty()
+            })
+           .map(|segment| WhisperSegment {
+    start: segment.start_s as f64,
+    end: segment.end_s as f64,
+    text: segment.text.clone(),
+})
+            .collect();
+
+        println!(
+            "[WHISPER DEBUG] Valid segments after filtering: {}",
+            segments.len()
+        );
+
+        Ok(WhisperOutput {
+            text: result.text,
+            language: result.language,
+            segments,
+        })
     }
 }
 
@@ -164,4 +230,3 @@ pub async fn load_whisper(
         )
     })?
 }
-
