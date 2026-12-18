@@ -12,7 +12,7 @@ pub enum ErrorPriority {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ErrorCode {
+pub struct ErrorResponse {
     pub code: u32,
     pub describe: String,
     pub error_log: String,
@@ -21,7 +21,7 @@ pub struct ErrorCode {
     pub timestamp: u64,
 }
 
-impl ErrorCode {
+impl ErrorResponse {
     pub fn new(
         code: u32,
         describe: impl Into<String>,

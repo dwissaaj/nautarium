@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import TranscriptResults from "../../../../components/(home)/asr/TranscribionTable";
 
-import LoadAudioWrapper from "./TranscripDrawer";
+import LoadAudioWrapper from "./TranscriptDrawer";
 
 export default function Page() {
   const [audioId, setAudioId] = useState<string | null>(null);

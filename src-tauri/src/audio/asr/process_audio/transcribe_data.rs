@@ -1,17 +1,17 @@
 use duckdb::params;
 use tauri::State;
-
+use crate::response::error_code::error_response::{ErrorResponse,ErrorPriority};
 use crate::audio::asr::whisper::Transcription;
 use crate::database::ProjectState;
-use crate::error::{ErrorCode, ErrorPriority};
+
 
 #[tauri::command]
 pub fn get_transcription(
     audio_id: String,
     project_state: State<'_, ProjectState>,
-) -> Result<Option<Transcription>, ErrorCode> {
+) -> Result<Option<Transcription>, ErrorResponse> {
     let active = project_state.active.lock().map_err(|error| {
-        ErrorCode::new(
+        ErrorResponse::new(
             2031,
             "Unable to access the active project.",
             error.to_string(),
@@ -21,7 +21,7 @@ pub fn get_transcription(
     })?;
 
     let project = active.as_ref().ok_or_else(|| {
-        ErrorCode::new(
+        ErrorResponse::new(
             2032,
             "Please open a project before retrieving its transcription.",
             "No active project was found.",
@@ -43,7 +43,7 @@ pub fn get_transcription(
             |row| row.get(0),
         )
         .map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2033,
                 "Unable to check transcription storage.",
                 error.to_string(),
@@ -68,7 +68,7 @@ pub fn get_transcription(
             "#,
         )
         .map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2034,
                 "Unable to access the saved transcription.",
                 error.to_string(),
@@ -78,7 +78,7 @@ pub fn get_transcription(
         })?;
 
     let mut rows = statement.query(params![audio_id]).map_err(|error| {
-        ErrorCode::new(
+        ErrorResponse::new(
             2035,
             "Unable to retrieve the saved transcription.",
             error.to_string(),
@@ -88,7 +88,7 @@ pub fn get_transcription(
     })?;
 
     let Some(row) = rows.next().map_err(|error| {
-        ErrorCode::new(
+        ErrorResponse::new(
             2036,
             "Unable to read the saved transcription.",
             error.to_string(),
@@ -101,7 +101,7 @@ pub fn get_transcription(
 
     let transcription = Transcription {
         id: row.get(0).map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2037,
                 "Unable to read the transcription identifier.",
                 error.to_string(),
@@ -111,7 +111,7 @@ pub fn get_transcription(
         })?,
 
         audio_id: row.get(1).map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2038,
                 "Unable to read the transcription audio identifier.",
                 error.to_string(),
@@ -121,7 +121,7 @@ pub fn get_transcription(
         })?,
 
         text: row.get(2).map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2039,
                 "Unable to read the transcription text.",
                 error.to_string(),
@@ -131,7 +131,7 @@ pub fn get_transcription(
         })?,
 
         language: row.get(3).map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2040,
                 "Unable to read the transcription language.",
                 error.to_string(),

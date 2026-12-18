@@ -1,4 +1,4 @@
-use crate::error::{ErrorCode, ErrorPriority};
+use crate::response::error_code::error_response::{ErrorResponse,ErrorPriority};
 use tauri::State;
 use crate::ProjectState;
 use crate::audio::asr::store::audio_error;
@@ -7,7 +7,7 @@ use crate::audio::asr::store::AudioFileMetadata;
 #[tauri::command]
 pub fn get_audio_file(
     state: State<'_, ProjectState>,
-) -> Result<Option<AudioFileMetadata>, ErrorCode> {
+) -> Result<Option<AudioFileMetadata>, ErrorResponse> {
     let active = state.active.lock().map_err(|error| {
         audio_error(
             3024,

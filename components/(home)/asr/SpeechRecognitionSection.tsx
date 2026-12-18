@@ -93,11 +93,19 @@ export default function SpeechRecognitionComponent({
         <BrainCircuit className="size-4" />
 
         {isLoadingModel
-          ? "Loading Whisper..."
+          ? "Loading Diarization..."
           : isModelLoaded
-            ? "Whisper ready"
-            : "Load Whisper model"}
+            ? "Diarization ready"
+            : "Load Diarization model"}
       </Button>
+
+      {isLoadingModel && (
+        <ProgressBar
+          aria-label="Loading diarization model"
+          isIndeterminate
+          size="sm"
+        />
+      )}
 
       <Button
         className="w-full"

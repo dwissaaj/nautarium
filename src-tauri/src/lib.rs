@@ -3,7 +3,7 @@ mod audio;
 mod database;
 mod project;
 mod pyrust;
-mod error;
+mod response;
 
 use database::ProjectState;
 
@@ -27,7 +27,7 @@ use crate::project::project::{
 };
 use crate::audio::asr::audio_file::{
     get_audio::get_audio_file,
-    store_audio::store_audio_file,
+    post_audio::store_audio_file,
     delete_audio::delete_audio_file
 };
 

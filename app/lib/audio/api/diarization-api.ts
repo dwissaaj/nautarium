@@ -1,10 +1,13 @@
+
 import { invoke } from "@tauri-apps/api/core";
 
-import { DiarizationSegment } from "../audio.dto";
+import type { DiarizationSegment } from "../audio.dto";
+import { SuccessResponse } from "../../response/success";
+
 
 export const diarizationApi = {
-  loadModel(): Promise<string> {
-    return invoke("load_diarization_model");
+  loadModel(): Promise<SuccessResponse> {
+    return invoke<SuccessResponse>("load_diarization_model");
   },
 
   diarize(

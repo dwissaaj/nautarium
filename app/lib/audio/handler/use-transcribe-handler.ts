@@ -7,9 +7,9 @@ import { AlertCircle } from "lucide-react";
 import { asrApi } from "../api/asr-api";
 import { TranscriptResults } from "../audio.dto";
 
-import { normalizeError, type ErrorCode } from "@/app/lib/error/error";
+import { normalizeError, type ErrorResponse } from "@/app/lib/response/error";
 
-function showErrorToast(error: ErrorCode) {
+function showErrorToast(error: ErrorResponse) {
   toast(error.describe, {
     description: `Error code: ${error.code}`,
     indicator: createElement(AlertCircle),
@@ -24,7 +24,7 @@ export function useTranscribeResultsHandler() {
   const [transcriptResults, setTranscriptResults] =
     useState<TranscriptResults | null>(null);
 
-  const [error, setError] = useState<ErrorCode | null>(null);
+  const [error, setError] = useState<ErrorResponse | null>(null);
 
   async function loadTranscriptResults(
     audioId: string,

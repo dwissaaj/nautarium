@@ -6,6 +6,8 @@ use std::{
 };
 
 use serde_json::{json, Value};
+use std::sync::Arc;
+use crate::response::{error_code::error_response::{ErrorPriority, ErrorResponse}, success_code::success_response::SuccessResponse};
 
 struct PythonWorker {
     child: Child,
@@ -120,9 +122,9 @@ impl Drop for PythonWorker {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct PythonState {
-    worker: Mutex<Option<PythonWorker>>,
+    worker: Arc<Mutex<Option<PythonWorker>>>,
 }
 
 impl PythonState {
@@ -181,15 +183,42 @@ pub fn run_python(
 }
 
 #[tauri::command]
-pub fn load_diarization_model(
+pub async fn load_diarization_model(
     state: tauri::State<'_, PythonState>,
-) -> Result<String, String> {
-    let response = state.request(json!({
-        "action": "load_diarization_model"
-    }))?;
+) -> Result<SuccessResponse, ErrorResponse> {
+    let state = state.inner().clone();
 
-    Ok(response["message"]
-        .as_str()
-        .unwrap_or("Diarization model loaded.")
-        .to_string())
+    tauri::async_runtime::spawn_blocking(move || -> Result<SuccessResponse, ErrorResponse> {
+        let response = state
+            .request(json!({
+                "action": "load_diarization_model"
+            }))
+            .map_err(|error| {
+                ErrorResponse::new(
+                    2008,
+                    "Failed to load diarization model.",
+                    error,
+                    "pyrust::load_diarization_model",
+                    ErrorPriority::High,
+                )
+            })?;
+
+        Ok(SuccessResponse::new(
+            1000,
+            "Diarization model loaded.",
+            response["message"]
+                .as_str()
+                .unwrap_or("Pyannote model initialized successfully."),
+        ))
+    })
+    .await
+    .map_err(|error| {
+        ErrorResponse::new(
+            2009,
+            "Diarization task failed.",
+            error.to_string(),
+            "pyrust::load_diarization_model",
+            ErrorPriority::High,
+        )
+    })?
 }

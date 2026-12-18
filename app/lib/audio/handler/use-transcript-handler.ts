@@ -13,7 +13,7 @@ import { AlertCircle, CheckCircle2 } from "lucide-react";
 
 import { asrApi } from "../api/asr-api";
 
-import { normalizeError, type ErrorCode } from "@/app/lib/error/error";
+import { normalizeError, type ErrorResponse } from "@/app/lib/response/error";
 
 export function useTranscriptHandler() {
   const [isLoadingModel, setIsLoadingModel] = useState(false);
@@ -26,7 +26,7 @@ export function useTranscriptHandler() {
   );
 
   const [progressLogs, setProgressLogs] = useState<TranscriptionLog[]>([]);
-  const [error, setError] = useState<ErrorCode | null>(null);
+  const [error, setError] = useState<ErrorResponse | null>(null);
 
   async function loadModel() {
     if (isLoadingModel || isModelLoaded) return;

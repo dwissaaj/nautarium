@@ -2,8 +2,8 @@
 use duckdb::params;
 use serde::Serialize;
 use tauri::State;
+use crate::response::error_code::error_response::{ErrorResponse,ErrorPriority};
 
-use crate::error::{ErrorCode, ErrorPriority};
 use crate::ProjectState;
 use crate::audio::asr::store::audio_error;
 
@@ -37,7 +37,7 @@ pub struct TranscriptResults {
 pub fn get_transcript_results(
     audio_id: String,
     state: State<'_, ProjectState>,
-) -> Result<TranscriptResults, ErrorCode> {
+) -> Result<TranscriptResults, ErrorResponse> {
     // Access the active project.
     let active = state.active.lock().map_err(|error| {
         audio_error(

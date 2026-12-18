@@ -20,7 +20,7 @@ use tauri::{
     State,
 };
 
-use crate::error::{ErrorCode, ErrorPriority};
+use crate::response::error_code::error_response::{ErrorResponse,ErrorPriority};
 
 pub struct WhisperState {
     pub(crate) model: Arc<Mutex<Option<Box<dyn SttModel>>>>,
@@ -59,9 +59,9 @@ impl Default for WhisperState {
 }
 
 impl WhisperState {
-    fn load(&self, model_path: PathBuf) -> Result<(), ErrorCode> {
+    fn load(&self, model_path: PathBuf) -> Result<(), ErrorResponse> {
         let mut model = self.model.lock().map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2001,
                 "Unable to access the Whisper model.",
                 error.to_string(),
@@ -79,7 +79,7 @@ impl WhisperState {
             .with_preferred_runtime();
 
         let loaded_model = load_model(config).map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2002,
                 "Failed to load the Whisper model.",
                 error.to_string(),
@@ -97,9 +97,9 @@ impl WhisperState {
         &self,
         audio_path: PathBuf,
         language: Option<String>,
-    ) -> Result<WhisperOutput, ErrorCode> {
+    ) -> Result<WhisperOutput, ErrorResponse> {
         let model = self.model.lock().map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2003,
                 "Unable to access the Whisper model.",
                 error.to_string(),
@@ -109,7 +109,7 @@ impl WhisperState {
         })?;
 
         let model = model.as_ref().ok_or_else(|| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2004,
                 "Whisper model is not loaded. Please load the model first.",
                 "Model state contains None.",
@@ -128,7 +128,7 @@ impl WhisperState {
         }
 
         let result = model.transcribe(&request).map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2005,
                 "Failed to transcribe the audio file.",
                 error.to_string(),
@@ -196,7 +196,7 @@ impl WhisperState {
 pub async fn load_whisper(
     app: AppHandle,
     state: State<'_, WhisperState>,
-) -> Result<(), ErrorCode> {
+) -> Result<(), ErrorResponse> {
     let model_path = app
         .path()
         .resolve(
@@ -204,7 +204,7 @@ pub async fn load_whisper(
             BaseDirectory::Resource,
         )
         .map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2006,
                 "Unable to locate the Whisper model files.",
                 error.to_string(),
@@ -221,7 +221,7 @@ pub async fn load_whisper(
     })
     .await
     .map_err(|error| {
-        ErrorCode::new(
+        ErrorResponse::new(
             2007,
             "Whisper model loading was interrupted.",
             error.to_string(),

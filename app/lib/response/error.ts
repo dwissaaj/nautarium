@@ -1,4 +1,4 @@
-export interface ErrorCode {
+export interface ErrorResponse {
   code: number;
   describe: string;
   errorLog: string;
@@ -9,8 +9,8 @@ export interface ErrorCode {
 
 export function normalizeError(
   error: unknown,
-  fallback?: Partial<ErrorCode>,
-): ErrorCode {
+  fallback?: Partial<ErrorResponse>,
+): ErrorResponse {
   if (
     typeof error === "object" &&
     error !== null &&
@@ -18,7 +18,7 @@ export function normalizeError(
     "describe" in error &&
     "priority" in error
   ) {
-    return error as ErrorCode;
+    return error as ErrorResponse;
   }
 
   return {

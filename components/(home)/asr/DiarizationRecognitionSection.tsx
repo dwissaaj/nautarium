@@ -5,15 +5,17 @@ import { Users } from "lucide-react";
 
 import DiarizationModelSection from "./DiarizationSection";
 import SpeakerSettingsSection from "./SpeakerSection";
-
+import { useState, useEffect, createElement } from "react";
 import { useModel } from "@/app/lib/audio/handler/use-model-handler";
 
 interface DiarizationRecognitionComponentProps {
   audioId: string | null;
+  onDiarizingChange: (isDiarizing: boolean) => void;
 }
 
 export default function DiarizationRecognitionComponent({
   audioId,
+  onDiarizingChange,
 }: DiarizationRecognitionComponentProps) {
   const {
     isLoadingModel,
@@ -27,7 +29,9 @@ export default function DiarizationRecognitionComponent({
     loadModel,
     diarizeAudio,
   } = useModel(audioId);
-
+  useEffect(() => {
+    onDiarizingChange(isDiarizing);
+  }, [isDiarizing, onDiarizingChange]);
   return (
     <div className="flex flex-col gap-5 border-t border-default-300 pt-4">
       {/* Header */}
@@ -69,18 +73,14 @@ export default function DiarizationRecognitionComponent({
           onPress={diarizeAudio}
         >
           <Users className="size-4" />
-          {isDiarizing ? "Identifying speakers..." : "Identify speakers"}
+          {isDiarizing ? "Process Begin Please Wait" : "Begin Process"}
         </Button>
 
         {isDiarizing && (
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <Typography className="text-default-500" type="body">
-                Processing audio and identifying speakers...
-              </Typography>
-
-              <Typography className="text-default-500" type="body">
-                Please wait
+                Identify Speaker, longer track more processing time
               </Typography>
             </div>
 
@@ -89,7 +89,7 @@ export default function DiarizationRecognitionComponent({
               aria-label="Loading"
               className="w-full"
             >
-              <Label>Processing audio...</Label>
+              <Label>Processing Track</Label>
               <ProgressBar.Track>
                 <ProgressBar.Fill />
               </ProgressBar.Track>

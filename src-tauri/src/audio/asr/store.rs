@@ -1,6 +1,6 @@
 
 use serde::{Serialize};
-use crate::error::{ErrorCode, ErrorPriority};
+use crate::response::error_code::error_response::{ErrorResponse,ErrorPriority};
 
 pub const MAX_AUDIO_SIZE: u64 = 4 * 1024 * 1024 * 1024;
 
@@ -9,8 +9,8 @@ pub fn audio_error(
     describe: &str,
     error_log: impl Into<String>,
     priority: ErrorPriority,
-) -> ErrorCode {
-    ErrorCode::new(
+) -> ErrorResponse {
+    ErrorResponse::new(
         code,
         describe,
         error_log,

@@ -7,7 +7,7 @@ use tauri::{AppHandle, Emitter, State};
 use crate::audio::asr::WhisperState;
 use crate::audio::asr::whisper::Transcription;
 use crate::database::ProjectState;
-use crate::error::{ErrorCode, ErrorPriority};
+use crate::response::error_code::error_response::{ErrorResponse,ErrorPriority};
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -44,7 +44,7 @@ fn emit_transcription_progress(
 pub(crate) fn align_transcript_segments(
     connection: &Connection,
     audio_id: &str,
-) -> Result<(), ErrorCode> {
+) -> Result<(), ErrorResponse> {
     let diarization_segments: Vec<(String, f64, f64)> = {
         let mut statement = connection
             .prepare(
@@ -56,7 +56,7 @@ pub(crate) fn align_transcript_segments(
                 "#,
             )
             .map_err(|error| {
-                ErrorCode::new(
+                ErrorResponse::new(
                     2031,
                     "Unable to retrieve diarization segments for alignment.",
                     error.to_string(),
@@ -66,7 +66,7 @@ pub(crate) fn align_transcript_segments(
             })?;
 
         let mut rows = statement.query(params![audio_id]).map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2032,
                 "Unable to query diarization segments.",
                 error.to_string(),
@@ -78,7 +78,7 @@ pub(crate) fn align_transcript_segments(
         let mut segments = Vec::new();
 
         while let Some(row) = rows.next().map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2033,
                 "Unable to read diarization segment.",
                 error.to_string(),
@@ -87,7 +87,7 @@ pub(crate) fn align_transcript_segments(
             )
         })? {
             let id: String = row.get(0).map_err(|error| {
-                ErrorCode::new(
+                ErrorResponse::new(
                     2034,
                     "Unable to read diarization segment ID.",
                     error.to_string(),
@@ -97,7 +97,7 @@ pub(crate) fn align_transcript_segments(
             })?;
 
             let start: f64 = row.get(1).map_err(|error| {
-                ErrorCode::new(
+                ErrorResponse::new(
                     2035,
                     "Unable to read diarization start time.",
                     error.to_string(),
@@ -107,7 +107,7 @@ pub(crate) fn align_transcript_segments(
             })?;
 
             let end: f64 = row.get(2).map_err(|error| {
-                ErrorCode::new(
+                ErrorResponse::new(
                     2036,
                     "Unable to read diarization end time.",
                     error.to_string(),
@@ -133,7 +133,7 @@ pub(crate) fn align_transcript_segments(
                 "#,
             )
             .map_err(|error| {
-                ErrorCode::new(
+                ErrorResponse::new(
                     2037,
                     "Unable to retrieve transcript segments for alignment.",
                     error.to_string(),
@@ -143,7 +143,7 @@ pub(crate) fn align_transcript_segments(
             })?;
 
         let mut rows = statement.query(params![audio_id]).map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2038,
                 "Unable to query transcript segments.",
                 error.to_string(),
@@ -155,7 +155,7 @@ pub(crate) fn align_transcript_segments(
         let mut segments = Vec::new();
 
         while let Some(row) = rows.next().map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2039,
                 "Unable to read transcript segment.",
                 error.to_string(),
@@ -164,7 +164,7 @@ pub(crate) fn align_transcript_segments(
             )
         })? {
             let id: String = row.get(0).map_err(|error| {
-                ErrorCode::new(
+                ErrorResponse::new(
                     2040,
                     "Unable to read transcript segment ID.",
                     error.to_string(),
@@ -174,7 +174,7 @@ pub(crate) fn align_transcript_segments(
             })?;
 
             let start: f64 = row.get(1).map_err(|error| {
-                ErrorCode::new(
+                ErrorResponse::new(
                     2041,
                     "Unable to read transcript start time.",
                     error.to_string(),
@@ -184,7 +184,7 @@ pub(crate) fn align_transcript_segments(
             })?;
 
             let end: f64 = row.get(2).map_err(|error| {
-                ErrorCode::new(
+                ErrorResponse::new(
                     2042,
                     "Unable to read transcript end time.",
                     error.to_string(),
@@ -208,7 +208,7 @@ pub(crate) fn align_transcript_segments(
             "#,
         )
         .map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2043,
                 "Unable to prepare transcript alignment update.",
                 error.to_string(),
@@ -238,7 +238,7 @@ pub(crate) fn align_transcript_segments(
         update_statement
             .execute(params![best_match, transcript_id])
             .map_err(|error| {
-                ErrorCode::new(
+                ErrorResponse::new(
                     2044,
                     "Unable to align transcript with its speaker.",
                     error.to_string(),
@@ -258,7 +258,7 @@ pub async fn transcribe_audio(
     language: Option<String>,
     state: State<'_, WhisperState>,
     project_state: State<'_, ProjectState>,
-) -> Result<Transcription, ErrorCode> {
+) -> Result<Transcription, ErrorResponse> {
     emit_transcription_progress(
         &app,
         &audio_id,
@@ -269,7 +269,7 @@ pub async fn transcribe_audio(
 
     let (audio_data, file_format, project_path) = {
         let active = project_state.active.lock().map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2009,
                 "Unable to access the active project.",
                 error.to_string(),
@@ -279,7 +279,7 @@ pub async fn transcribe_audio(
         })?;
 
         let project = active.as_ref().ok_or_else(|| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2010,
                 "Please open a project before transcribing audio.",
                 "No active project was found.",
@@ -292,7 +292,7 @@ pub async fn transcribe_audio(
             .connection
             .prepare("SELECT audio_data, file_format FROM audio_files WHERE id = ?")
             .map_err(|error| {
-                ErrorCode::new(
+                ErrorResponse::new(
                     2011,
                     "Unable to access stored audio.",
                     error.to_string(),
@@ -302,7 +302,7 @@ pub async fn transcribe_audio(
             })?;
 
         let mut rows = statement.query(params![audio_id]).map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2012,
                 "Unable to retrieve stored audio.",
                 error.to_string(),
@@ -312,7 +312,7 @@ pub async fn transcribe_audio(
         })?;
 
         let row = rows.next().map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2013,
                 "Unable to read stored audio.",
                 error.to_string(),
@@ -322,7 +322,7 @@ pub async fn transcribe_audio(
         })?;
 
         let row = row.ok_or_else(|| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2014,
                 "The selected audio could not be found.",
                 format!("Audio ID not found: {audio_id}"),
@@ -332,7 +332,7 @@ pub async fn transcribe_audio(
         })?;
 
         let audio_data: Vec<u8> = row.get(0).map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2015,
                 "Unable to read audio data.",
                 error.to_string(),
@@ -342,7 +342,7 @@ pub async fn transcribe_audio(
         })?;
 
         let file_format: String = row.get(1).map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2016,
                 "Unable to read audio format.",
                 error.to_string(),
@@ -386,7 +386,7 @@ pub async fn transcribe_audio(
         ));
 
         fs::write(&temporary_path, audio_data).map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2017,
                 "Unable to prepare audio for transcription.",
                 error.to_string(),
@@ -413,7 +413,7 @@ pub async fn transcribe_audio(
     })
     .await
     .map_err(|error| {
-        ErrorCode::new(
+        ErrorResponse::new(
             2018,
             "Audio transcription was interrupted.",
             error.to_string(),
@@ -451,7 +451,7 @@ pub async fn transcribe_audio(
     );
 
     let active = project_state.active.lock().map_err(|error| {
-        ErrorCode::new(
+        ErrorResponse::new(
             2019,
             "Unable to access the active project.",
             error.to_string(),
@@ -461,7 +461,7 @@ pub async fn transcribe_audio(
     })?;
 
     let project = active.as_ref().ok_or_else(|| {
-        ErrorCode::new(
+        ErrorResponse::new(
             2020,
             "The project was closed before transcription could be saved.",
             "No active project was found.",
@@ -471,7 +471,7 @@ pub async fn transcribe_audio(
     })?;
 
     if project.path != project_path {
-        return Err(ErrorCode::new(
+        return Err(ErrorResponse::new(
             2021,
             "The active project changed during transcription.",
             "The transcription was not saved to a different project.",
@@ -494,7 +494,7 @@ pub async fn transcribe_audio(
         "#,
         )
         .map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2022,
                 "Unable to initialize transcription storage.",
                 error.to_string(),
@@ -508,7 +508,7 @@ pub async fn transcribe_audio(
             let mut statement = project.connection.prepare(
             "SELECT id FROM transcriptions WHERE audio_id = ? ORDER BY created_at DESC LIMIT 1",
         ).map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2023,
                 "Unable to find the existing transcription.",
                 error.to_string(),
@@ -518,7 +518,7 @@ pub async fn transcribe_audio(
         })?;
 
             let mut rows = statement.query(params![audio_id]).map_err(|error| {
-                ErrorCode::new(
+                ErrorResponse::new(
                     2024,
                     "Unable to retrieve the existing transcription.",
                     error.to_string(),
@@ -528,7 +528,7 @@ pub async fn transcribe_audio(
             })?;
 
             match rows.next().map_err(|error| {
-                ErrorCode::new(
+                ErrorResponse::new(
                     2025,
                     "Unable to read the existing transcription.",
                     error.to_string(),
@@ -537,7 +537,7 @@ pub async fn transcribe_audio(
                 )
             })? {
                 Some(row) => Some(row.get(0).map_err(|error| {
-                    ErrorCode::new(
+                    ErrorResponse::new(
                         2026,
                         "Unable to read the transcription identifier.",
                         error.to_string(),
@@ -561,7 +561,7 @@ pub async fn transcribe_audio(
                 params![transcription_text, detected_language, existing_id],
             )
             .map_err(|error| {
-                ErrorCode::new(
+                ErrorResponse::new(
                     2027,
                     "Unable to update the saved transcription.",
                     error.to_string(),
@@ -577,7 +577,7 @@ pub async fn transcribe_audio(
                 params![audio_id, existing_id],
             )
             .map_err(|error| {
-                ErrorCode::new(
+                ErrorResponse::new(
                     2028,
                     "Unable to clean up duplicate transcriptions.",
                     error.to_string(),
@@ -592,7 +592,7 @@ pub async fn transcribe_audio(
             .connection
             .query_row("SELECT uuid()::VARCHAR", [], |row| row.get(0))
             .map_err(|error| {
-                ErrorCode::new(
+                ErrorResponse::new(
                     2029,
                     "Unable to generate a transcription identifier.",
                     error.to_string(),
@@ -616,7 +616,7 @@ pub async fn transcribe_audio(
                 params![new_id, audio_id, transcription_text, detected_language],
             )
             .map_err(|error| {
-                ErrorCode::new(
+                ErrorResponse::new(
                     2030,
                     "Unable to save transcription to your project.",
                     error.to_string(),
@@ -636,7 +636,7 @@ pub async fn transcribe_audio(
             params![audio_id],
         )
         .map_err(|error| {
-            ErrorCode::new(
+            ErrorResponse::new(
                 2045,
                 "Unable to replace previous transcript segments.",
                 error.to_string(),
@@ -671,7 +671,7 @@ pub async fn transcribe_audio(
                 ],
             )
             .map_err(|error| {
-                ErrorCode::new(
+                ErrorResponse::new(
                     2046,
                     "Unable to save timestamped transcript segment.",
                     error.to_string(),

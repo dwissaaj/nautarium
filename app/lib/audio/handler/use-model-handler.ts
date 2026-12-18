@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { DiarizationSegment } from "../audio.dto";
@@ -8,7 +9,7 @@ import { AlertCircle, CheckCircle2 } from "lucide-react";
 
 import { diarizationApi } from "../api/diarization-api";
 
-import { normalizeError, type ErrorCode } from "@/app/lib/error/error";
+import { normalizeError, type ErrorResponse } from "@/app/lib/response/error";
 
 export function useModel(audioId: string | null) {
   const [isLoadingModel, setIsLoadingModel] = useState(false);
@@ -19,7 +20,7 @@ export function useModel(audioId: string | null) {
   const [speakerCount, setSpeakerCount] = useState(2);
 
   const [segments, setSegments] = useState<DiarizationSegment[]>([]);
-  const [error, setError] = useState<ErrorCode | null>(null);
+  const [error, setError] = useState<ErrorResponse | null>(null);
 
   async function loadModel() {
     if (isLoadingModel || isModelLoaded) return;
@@ -28,12 +29,12 @@ export function useModel(audioId: string | null) {
     setError(null);
 
     try {
-      await diarizationApi.loadModel();
+      const response = await diarizationApi.loadModel();
 
       setIsModelLoaded(true);
 
-      toast("Diarization model loaded.", {
-        description: "The speaker recognition model is ready.",
+      toast(response.describe, {
+        description: response.description,
         indicator: createElement(CheckCircle2),
         variant: "success",
       });

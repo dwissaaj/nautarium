@@ -10,7 +10,7 @@ import { AlertCircle, CheckCircle2, Trash2 } from "lucide-react";
 
 import { AudioFileMetadata } from "../audio.dto";
 
-import { normalizeError } from "@/app/lib/error/error";
+import { normalizeError } from "@/app/lib/response/error";
 
 export function useAudioFile() {
   const [audioPath, setAudioPath] = useState<AudioFileState["audioPath"]>(null);

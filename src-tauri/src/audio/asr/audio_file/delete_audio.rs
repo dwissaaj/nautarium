@@ -1,4 +1,4 @@
-use crate::error::{ErrorCode, ErrorPriority};
+use crate::response::error_code::error_response::{ErrorResponse,ErrorPriority};
 use tauri::State;
 use crate::ProjectState;
 use crate::audio::asr::store::audio_error;
@@ -9,7 +9,7 @@ use duckdb::params;
 pub fn delete_audio_file(
     state: State<'_, ProjectState>,
     audio_id: String,
-) -> Result<(), ErrorCode> {
+) -> Result<(), ErrorResponse> {
     let active = state.active.lock().map_err(|error| {
         audio_error(
             3013,

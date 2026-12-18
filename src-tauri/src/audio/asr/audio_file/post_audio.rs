@@ -1,4 +1,4 @@
-use crate::error::{ErrorCode, ErrorPriority};
+use crate::response::error_code::error_response::{ErrorResponse,ErrorPriority};
 use tauri::State;
 use crate::ProjectState;
 use crate::audio::asr::store::audio_error;
@@ -13,7 +13,7 @@ use crate::audio::asr::store::MAX_AUDIO_SIZE;
 pub fn store_audio_file(
     state: State<'_, ProjectState>,
     audio_path: String,
-) -> Result<String, ErrorCode> {
+) -> Result<String, ErrorResponse> {
     let path = Path::new(&audio_path);
 
     if !path.is_file() {

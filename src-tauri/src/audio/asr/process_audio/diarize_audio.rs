@@ -1,7 +1,7 @@
 use crate::ProjectState;
 use crate::audio::asr::process_audio::transcribe_audio::align_transcript_segments;
 use crate::audio::asr::store::audio_error;
-use crate::error::{ErrorCode, ErrorPriority};
+use crate::response::error_code::error_response::{ErrorResponse,ErrorPriority};
 use crate::pyrust::PythonState;
 use duckdb::params;
 use serde_json::{Value, json};
@@ -13,12 +13,12 @@ use std::{
 use tauri::State;
 
 #[tauri::command]
-pub fn diarize_audio(
+pub async fn diarize_audio(
     state: State<'_, ProjectState>,
     python: State<'_, PythonState>,
     audio_id: String,
     num_speakers: Option<u32>,
-) -> Result<Value, ErrorCode> {
+) -> Result<Value, ErrorResponse> {
     // Retrieve audio data from the active project.
     let (file_format, audio_data) = {
         let active = state.active.lock().map_err(|error| {
@@ -119,19 +119,35 @@ pub fn diarize_audio(
 
     drop(temporary_file);
 
-    // Send the audio to the Python diarization worker.
+    // Prepare the Python request.
     let request = json!({
         "action": "diarize_audio",
         "audio_path": temporary_path.to_string_lossy(),
         "num_speakers": num_speakers
     });
 
-    let response = python.request(request);
+    // Clone the Python state for the blocking task.
+    let python = python.inner().clone();
 
-    // Always attempt to remove the temporary audio file.
-    let _ = fs::remove_file(&temporary_path);
+    // Run Python diarization outside the async runtime.
+    let response = tauri::async_runtime::spawn_blocking(move || {
+        let response = python.request(request);
 
-    let response = response.map_err(|error| {
+        // Always attempt to remove the temporary audio file.
+        let _ = fs::remove_file(&temporary_path);
+
+        response
+    })
+    .await
+    .map_err(|error| {
+        audio_error(
+            3029,
+            "The diarization task failed.",
+            error.to_string(),
+            ErrorPriority::High,
+        )
+    })?
+    .map_err(|error| {
         audio_error(
             3022,
             "Speaker diarization failed.",
@@ -140,7 +156,7 @@ pub fn diarize_audio(
         )
     })?;
 
-    // Extract the returned segments.
+    // Extract diarization segments.
     let segments = response
         .get("segments")
         .filter(|value| value.is_array())
@@ -271,7 +287,6 @@ pub fn diarize_audio(
         let speaker_label = segment["speaker"].as_str().unwrap();
 
         let speaker_id = format!("{audio_id}::{speaker_label}");
-
         let segment_id = format!("{audio_id}-diarization-{timestamp}-{index}");
 
         transaction

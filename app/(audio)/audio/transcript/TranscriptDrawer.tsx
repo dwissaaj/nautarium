@@ -15,16 +15,16 @@ const steps = [
   { id: 3, label: "Diarization" },
 ];
 
-interface LoadAudioWrapperProps {
+interface TranscriptDrawerProps {
   onAudioIdChange: (audioId: string | null) => void;
 }
-export default function LoadAudioWrapper({
+export default function TranscriptDrawer({
   onAudioIdChange,
-}: LoadAudioWrapperProps) {
+}: TranscriptDrawerProps) {
   const [activeStep, setActiveStep] = useState(1);
   const [isTranscribing, setIsTranscribing] = useState(false);
+  const [isDiarizing, setIsDiarizing] = useState(false);
   const [hasTranscription, setHasTranscription] = useState(false);
-
   const {
     audioPath,
     audioId,
@@ -81,8 +81,8 @@ export default function LoadAudioWrapper({
             <Drawer>
               <Button variant="primary">Load Data</Button>
 
-              <Drawer.Backdrop>
-                <Drawer.Content placement="right">
+              <Drawer.Backdrop variant="blur" isDismissable={false}>
+                <Drawer.Content placement="right" className="!w-1/2 !max-w-none !ml-auto" >
                   <Drawer.Dialog>
                     <Drawer.Header>
                       <Drawer.Heading className="text-4xl font-sans">
@@ -177,7 +177,10 @@ export default function LoadAudioWrapper({
 
                       {/* Step 3: Speaker Diarization */}
                       {activeStep === 3 && (
-                        <DiarizationRecognitionComponent audioId={audioId} />
+                        <DiarizationRecognitionComponent
+                          audioId={audioId}
+                          onDiarizingChange={setIsDiarizing}
+                        />
                       )}
                     </Drawer.Body>
 
@@ -206,7 +209,12 @@ export default function LoadAudioWrapper({
                       )}
 
                       {activeStep === 3 && (
-                        <Button slot="close" variant="secondary">
+                        <Button
+                          isDisabled={isDiarizing}
+                          onPress={() => {
+                            // Finish action
+                          }}
+                        >
                           Finish
                         </Button>
                       )}
