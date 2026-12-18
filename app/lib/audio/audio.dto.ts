@@ -49,3 +49,10 @@ export interface AudioFileMetadata {
   fileFormat: string | null;
   fileSize: number;
 }
+
+
+export interface AudioTimelineProps {
+  currentTime: number;
+  duration: number;
+  onSeek: (value: number) => void;
+}

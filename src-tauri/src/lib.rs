@@ -28,7 +28,8 @@ use crate::project::project::{
 use crate::audio::asr::audio_file::{
     get_audio::get_audio_file,
     post_audio::store_audio_file,
-    delete_audio::delete_audio_file
+    delete_audio::delete_audio_file,
+    playback::get_audio_playback_source
 };
 
 use crate::audio::asr::process_audio::{
@@ -73,6 +74,7 @@ pub fn run() {
             get_transcription,
             diarize_audio,
             get_transcript_results,
+            get_audio_playback_source
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tauri application");

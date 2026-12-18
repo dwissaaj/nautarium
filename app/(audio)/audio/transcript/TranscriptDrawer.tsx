@@ -9,8 +9,9 @@ import DiarizationRecognitionComponent from "../../../../components/(home)/asr/D
 
 import { useAudioFile } from "@/app/lib/audio/handler/use-audio-handler";
 import AudioLoadSection from "@/components/(home)/asr/LoadAudioSection";
-import AudioPlayback from "@/components/(home)/asr/AudioPlayback";
+
 import { useAudioDrawerStore } from "@/app/lib/audio/audio.state";
+import AudioPlayback from "@/components/(home)/asr/AudioPlayback";
 const steps = [
   { id: 1, label: "Load Audio" },
   { id: 2, label: "Transcription" },
@@ -28,7 +29,7 @@ export default function TranscriptDrawer({
   const [isDiarizing, setIsDiarizing] = useState(false);
   const [hasTranscription, setHasTranscription] = useState(false);
   const isDrawerOpen = useAudioDrawerStore((state) => state.isOpen);
-const setDrawerOpen = useAudioDrawerStore((state) => state.setOpen);
+  const setDrawerOpen = useAudioDrawerStore((state) => state.setOpen);
   const {
     audioPath,
     audioId,
@@ -68,15 +69,14 @@ const setDrawerOpen = useAudioDrawerStore((state) => state.setOpen);
   return (
     <div>
       <div>
-        <AudioPlayback />
+        <AudioPlayback audioId={audioId} fileName={audioPath} />
       </div>
       <section className="font-mono grid gap-4 md:grid-cols-2">
-<Drawer isOpen={isDrawerOpen} onOpenChange={setDrawerOpen}>
-          
+        <Drawer isOpen={isDrawerOpen} onOpenChange={setDrawerOpen}>
           <Drawer.Backdrop variant="blur" isDismissable={false}>
             <Drawer.Content
               placement="right"
-              className="!w-1/2 !max-w-none !ml-auto"
+              className="w-1/2! max-w-none! ml-auto!"
             >
               <Drawer.Dialog>
                 <Drawer.Header>

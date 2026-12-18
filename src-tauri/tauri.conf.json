@@ -18,7 +18,11 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": ["$APPCACHE/audio-playback/*"]
+      }
     }
   },
   "bundle": {
@@ -31,8 +35,6 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "resources": [
-      "models/audio/whisper-base/**/*"
-    ]
+    "resources": ["models/audio/whisper-base/**/*"]
   }
 }

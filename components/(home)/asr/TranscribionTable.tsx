@@ -1,9 +1,16 @@
+
 "use client";
 
 import type { TranscriptResultSegment as TranscriptSegment } from "@/app/lib/audio/audio.dto";
 
 import { useMemo, useState } from "react";
-import { Button, Input, Table, Pagination, EmptyState } from "@heroui/react";
+import {
+  Button,
+  Input,
+  Table,
+  Pagination,
+  EmptyState,
+} from "@heroui/react";
 
 import { CloudUpload, Search } from "lucide-react";
 
@@ -13,9 +20,13 @@ import { useTranscribeResultsHandler } from "@/app/lib/audio/handler/use-transcr
 
 import {
   useSpeakers,
-  TranscriptSpeaker,
+  type TranscriptSpeaker,
 } from "@/app/lib/audio/handler/use-speaker-handler";
-import { useAudioDrawerStore } from "@/app/lib/audio/audio.state";
+
+import {
+  useAudioDrawerStore,
+  useAudioPlaybackStore,
+} from "@/app/lib/audio/audio.state";
 
 interface TranscriptResultsProps {
   audioId?: string;
@@ -46,9 +57,24 @@ export default function TranscriptResults({
     isLoadingTranscriptResults,
     loadTranscriptResults,
   } = useTranscribeResultsHandler();
-  const openDrawer = useAudioDrawerStore((state) => state.openDrawer);
+
+  const openDrawer = useAudioDrawerStore(
+    (state) => state.openDrawer,
+  );
+
+  const seekTo = useAudioPlaybackStore(
+    (state) => state.seekTo,
+  );
+
+  const currentTime = useAudioPlaybackStore(
+    (state) => state.currentTime,
+  );
+
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedSegmentId, setSelectedSegmentId] = useState<string | null>(
+    null,
+  );
 
   const displayedSegments: TranscriptSegment[] =
     transcriptResults?.segments ?? segments;
@@ -62,7 +88,7 @@ export default function TranscriptResults({
 
   const filteredSegments = useMemo(
     () =>
-      displayedSegments.filter((segment: TranscriptSegment) =>
+      displayedSegments.filter((segment) =>
         segment.text.toLowerCase().includes(search.toLowerCase()),
       ),
     [displayedSegments, search],
@@ -80,12 +106,23 @@ export default function TranscriptResults({
     currentPage * itemsPerPage,
   );
 
+  function handleSegmentClick(segment: TranscriptSegment) {
+    const startTime = Number(segment.start);
+
+    if (!Number.isFinite(startTime)) return;
+
+    setSelectedSegmentId(segment.id);
+    seekTo(Math.max(0, startTime));
+  }
+
   return (
     <div className="flex w-full flex-col gap-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold">Transcript Results</h2>
+          <h2 className="text-xl font-semibold">
+            Transcript Results
+          </h2>
 
           <p className="text-sm text-default-500">
             {displayedSegments.length} transcript segments
@@ -99,9 +136,12 @@ export default function TranscriptResults({
               variant="secondary"
               onPress={() => void loadTranscriptResults(audioId)}
             >
-              {isLoadingTranscriptResults ? "Loading..." : "Reload Results"}
+              {isLoadingTranscriptResults
+                ? "Loading..."
+                : "Reload Results"}
             </Button>
           )}
+
           <Button
             aria-label="Load Audio"
             size="sm"
@@ -111,17 +151,19 @@ export default function TranscriptResults({
             Load Audio
             <CloudUpload className="size-4" />
           </Button>
-          {/* <Button variant="primary" onPress={addMissingSpeakers}>
-            Sync Speakers
-          </Button> */}
         </div>
       </div>
 
       {/* Speakers */}
       <div className="flex flex-col gap-3">
         {speakers.map((speaker) => (
-          <div key={speaker.id} className="flex flex-wrap items-center gap-3">
-            <span className="min-w-24 font-medium">{speaker.label}</span>
+          <div
+            key={speaker.id}
+            className="flex flex-wrap items-center gap-3"
+          >
+            <span className="min-w-24 font-medium">
+              {speaker.label}
+            </span>
 
             <Input
               aria-label={`${speaker.label} name`}
@@ -137,7 +179,9 @@ export default function TranscriptResults({
             <ColorSpeaker
               color={speaker.color}
               speakerLabel={speaker.label}
-              onColorChange={(color) => updateSpeaker(speaker.label, { color })}
+              onColorChange={(color) =>
+                updateSpeaker(speaker.label, { color })
+              }
             />
           </div>
         ))}
@@ -168,33 +212,59 @@ export default function TranscriptResults({
                   className="h-full min-w-150"
                 >
                   <Table.Header>
-                    <Table.Column isRowHeader>TIME</Table.Column>
-                    <Table.Column>SPEAKER</Table.Column>
-                    <Table.Column>TRANSCRIPT</Table.Column>
+                    <Table.Column isRowHeader>
+                      TIME
+                    </Table.Column>
+                    <Table.Column>
+                      SPEAKER
+                    </Table.Column>
+                    <Table.Column>
+                      TRANSCRIPT
+                    </Table.Column>
                   </Table.Header>
 
                   <Table.Body
                     renderEmptyState={() => (
                       <EmptyState className="flex h-full w-full flex-col items-center justify-center gap-4 text-center">
                         <Search className="size-6 text-muted" />
+
                         <span className="text-sm text-muted">
                           No transcript segments found
                         </span>
                       </EmptyState>
                     )}
                   >
-                    {paginatedSegments.map((segment: TranscriptSegment) => {
+                    {paginatedSegments.map((segment) => {
                       const speaker = segment.speaker
                         ? speakerMap.get(segment.speaker)
                         : undefined;
 
+                      const isActive =
+                        selectedSegmentId === segment.id ||
+                        (currentTime >= segment.start &&
+                          currentTime < segment.end);
+
                       return (
-                        <Table.Row key={segment.id}>
+                        <Table.Row
+                          key={segment.id}
+                          className={`cursor-pointer transition-colors ${
+                            isActive
+                              ? "bg-accent/20"
+                              : "hover:bg-accent/10"
+                          }`}
+                          onAction={() => handleSegmentClick(segment)}
+                        >
                           <Table.Cell>
-                            <span className="whitespace-nowrap text-xs tabular-nums text-default-500">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-auto min-w-0 px-1 py-1 text-xs tabular-nums text-default-500"
+                              aria-label={`Play audio from ${formatTime(segment.start)}`}
+                              onPress={() => handleSegmentClick(segment)}
+                            >
                               {formatTime(segment.start)} –{" "}
                               {formatTime(segment.end)}
-                            </span>
+                            </Button>
                           </Table.Cell>
 
                           <Table.Cell>
@@ -212,6 +282,7 @@ export default function TranscriptResults({
                                     backgroundColor: speaker.color,
                                   }}
                                 />
+
                                 {speaker.name}
                               </span>
                             ) : (
@@ -234,6 +305,7 @@ export default function TranscriptResults({
               </Table.ScrollContainer>
             </Table>
 
+            {/* Pagination */}
             {filteredSegments.length > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="text-sm text-default-500">
@@ -251,7 +323,9 @@ export default function TranscriptResults({
                       <Pagination.Previous
                         isDisabled={currentPage === 1}
                         onPress={() =>
-                          setCurrentPage((page) => Math.max(1, page - 1))
+                          setCurrentPage((page) =>
+                            Math.max(1, page - 1),
+                          )
                         }
                       >
                         <Pagination.PreviousIcon />
