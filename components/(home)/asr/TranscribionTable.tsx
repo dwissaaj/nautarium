@@ -1,27 +1,21 @@
-
 "use client";
 
-import type {
-  TranscriptResultSegment as TranscriptSegment,
-} from "@/app/lib/audio/audio.dto";
+import type { TranscriptResultSegment as TranscriptSegment } from "@/app/lib/audio/audio.dto";
 
 import { useMemo, useState } from "react";
-import {
-  Button,
-  Input,
-  Table,
-  Pagination,
-  EmptyState,
-} from "@heroui/react";
+import { Button, Input, Table, Pagination, EmptyState } from "@heroui/react";
 
-import { Search } from "lucide-react";
+import { CloudUpload, Search } from "lucide-react";
 
 import ColorSpeaker from "./SpeakerColor";
 
 import { useTranscribeResultsHandler } from "@/app/lib/audio/handler/use-transcribe-handler";
 
-import { useSpeakers,TranscriptSpeaker } from "@/app/lib/audio/handler/use-speaker-handler";
-
+import {
+  useSpeakers,
+  TranscriptSpeaker,
+} from "@/app/lib/audio/handler/use-speaker-handler";
+import { useAudioDrawerStore } from "@/app/lib/audio/audio.state";
 
 interface TranscriptResultsProps {
   audioId?: string;
@@ -52,19 +46,14 @@ export default function TranscriptResults({
     isLoadingTranscriptResults,
     loadTranscriptResults,
   } = useTranscribeResultsHandler();
-
+  const openDrawer = useAudioDrawerStore((state) => state.openDrawer);
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
 
   const displayedSegments: TranscriptSegment[] =
     transcriptResults?.segments ?? segments;
 
-  const {
-    speakers,
-    speakerMap,
-    addMissingSpeakers,
-    updateSpeaker,
-  } = useSpeakers({
+  const { speakers, speakerMap, updateSpeaker } = useSpeakers({
     initialSpeakers,
     transcriptResults,
     displayedSegments,
@@ -113,23 +102,26 @@ export default function TranscriptResults({
               {isLoadingTranscriptResults ? "Loading..." : "Reload Results"}
             </Button>
           )}
-
-          <Button variant="primary" onPress={addMissingSpeakers}>
-            Sync Speakers
+          <Button
+            aria-label="Load Audio"
+            size="sm"
+            variant="primary"
+            onPress={openDrawer}
+          >
+            Load Audio
+            <CloudUpload className="size-4" />
           </Button>
+          {/* <Button variant="primary" onPress={addMissingSpeakers}>
+            Sync Speakers
+          </Button> */}
         </div>
       </div>
 
       {/* Speakers */}
       <div className="flex flex-col gap-3">
         {speakers.map((speaker) => (
-          <div
-            key={speaker.id}
-            className="flex flex-wrap items-center gap-3"
-          >
-            <span className="min-w-24 font-medium">
-              {speaker.label}
-            </span>
+          <div key={speaker.id} className="flex flex-wrap items-center gap-3">
+            <span className="min-w-24 font-medium">{speaker.label}</span>
 
             <Input
               aria-label={`${speaker.label} name`}
@@ -145,9 +137,7 @@ export default function TranscriptResults({
             <ColorSpeaker
               color={speaker.color}
               speakerLabel={speaker.label}
-              onColorChange={(color) =>
-                updateSpeaker(speaker.label, { color })
-              }
+              onColorChange={(color) => updateSpeaker(speaker.label, { color })}
             />
           </div>
         ))}
@@ -193,54 +183,52 @@ export default function TranscriptResults({
                       </EmptyState>
                     )}
                   >
-                    {paginatedSegments.map(
-                      (segment: TranscriptSegment) => {
-                        const speaker = segment.speaker
-                          ? speakerMap.get(segment.speaker)
-                          : undefined;
+                    {paginatedSegments.map((segment: TranscriptSegment) => {
+                      const speaker = segment.speaker
+                        ? speakerMap.get(segment.speaker)
+                        : undefined;
 
-                        return (
-                          <Table.Row key={segment.id}>
-                            <Table.Cell>
-                              <span className="whitespace-nowrap text-xs tabular-nums text-default-500">
-                                {formatTime(segment.start)} –{" "}
-                                {formatTime(segment.end)}
-                              </span>
-                            </Table.Cell>
+                      return (
+                        <Table.Row key={segment.id}>
+                          <Table.Cell>
+                            <span className="whitespace-nowrap text-xs tabular-nums text-default-500">
+                              {formatTime(segment.start)} –{" "}
+                              {formatTime(segment.end)}
+                            </span>
+                          </Table.Cell>
 
-                            <Table.Cell>
-                              {speaker ? (
+                          <Table.Cell>
+                            {speaker ? (
+                              <span
+                                className="inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium"
+                                style={{
+                                  backgroundColor: `${speaker.color}20`,
+                                  color: speaker.color,
+                                }}
+                              >
                                 <span
-                                  className="inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium"
+                                  className="h-2 w-2 rounded-full"
                                   style={{
-                                    backgroundColor: `${speaker.color}20`,
-                                    color: speaker.color,
+                                    backgroundColor: speaker.color,
                                   }}
-                                >
-                                  <span
-                                    className="h-2 w-2 rounded-full"
-                                    style={{
-                                      backgroundColor: speaker.color,
-                                    }}
-                                  />
-                                  {speaker.name}
-                                </span>
-                              ) : (
-                                <span className="text-xs text-default-400">
-                                  Unassigned
-                                </span>
-                              )}
-                            </Table.Cell>
+                                />
+                                {speaker.name}
+                              </span>
+                            ) : (
+                              <span className="text-xs text-default-400">
+                                Unassigned
+                              </span>
+                            )}
+                          </Table.Cell>
 
-                            <Table.Cell>
-                              <p className="whitespace-pre-wrap text-sm leading-6">
-                                {segment.text}
-                              </p>
-                            </Table.Cell>
-                          </Table.Row>
-                        );
-                      },
-                    )}
+                          <Table.Cell>
+                            <p className="whitespace-pre-wrap text-sm leading-6">
+                              {segment.text}
+                            </p>
+                          </Table.Cell>
+                        </Table.Row>
+                      );
+                    })}
                   </Table.Body>
                 </Table.Content>
               </Table.ScrollContainer>
@@ -263,9 +251,7 @@ export default function TranscriptResults({
                       <Pagination.Previous
                         isDisabled={currentPage === 1}
                         onPress={() =>
-                          setCurrentPage((page) =>
-                            Math.max(1, page - 1),
-                          )
+                          setCurrentPage((page) => Math.max(1, page - 1))
                         }
                       >
                         <Pagination.PreviousIcon />
