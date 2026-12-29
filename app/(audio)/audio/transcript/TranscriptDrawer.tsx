@@ -1,8 +1,9 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
-import { Button, Card, Typography, Drawer } from "@heroui/react";
-import { ChevronLeft, ChevronRight, Check, CloudUpload } from "lucide-react";
+import { Button, Typography, Drawer } from "@heroui/react";
+import { ChevronLeft, ChevronRight, Check } from "lucide-react";
 
 import SpeechRecognitionComponent from "../../../../components/(home)/asr/SpeechRecognitionSection";
 import DiarizationRecognitionComponent from "../../../../components/(home)/asr/DiarizationRecognitionSection";
@@ -12,6 +13,7 @@ import AudioLoadSection from "@/components/(home)/asr/LoadAudioSection";
 
 import { useAudioDrawerStore } from "@/app/lib/audio/audio.state";
 import AudioPlayback from "@/components/(home)/asr/AudioPlayback";
+
 const steps = [
   { id: 1, label: "Load Audio" },
   { id: 2, label: "Transcription" },
@@ -20,16 +22,21 @@ const steps = [
 
 interface TranscriptDrawerProps {
   onAudioIdChange: (audioId: string | null) => void;
+  onTranscriptRefresh: () => void;
 }
+
 export default function TranscriptDrawer({
   onAudioIdChange,
+  onTranscriptRefresh,
 }: TranscriptDrawerProps) {
   const [activeStep, setActiveStep] = useState(1);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [isDiarizing, setIsDiarizing] = useState(false);
   const [hasTranscription, setHasTranscription] = useState(false);
+
   const isDrawerOpen = useAudioDrawerStore((state) => state.isOpen);
   const setDrawerOpen = useAudioDrawerStore((state) => state.setOpen);
+
   const {
     audioPath,
     audioId,
@@ -39,7 +46,7 @@ export default function TranscriptDrawer({
     handleSelectAudio,
     deleteAudioFile,
   } = useAudioFile();
-  const [isOpen, setIsOpen] = useState(false);
+
   useEffect(() => {
     onAudioIdChange(audioId ?? null);
   }, [audioId, onAudioIdChange]);
@@ -71,6 +78,7 @@ export default function TranscriptDrawer({
       <div>
         <AudioPlayback audioId={audioId} fileName={audioPath} />
       </div>
+
       <section className="font-mono grid gap-4 md:grid-cols-2">
         <Drawer isOpen={isDrawerOpen} onOpenChange={setDrawerOpen}>
           <Drawer.Backdrop variant="blur" isDismissable={false}>
@@ -88,7 +96,7 @@ export default function TranscriptDrawer({
                 <Drawer.Body className="flex flex-col gap-6">
                   {/* Step navigation */}
                   <div className="flex items-center justify-between gap-2">
-                    {steps.map((step, index) => {
+                    {steps.map((step) => {
                       const isActive = activeStep === step.id;
                       const isCompleted = activeStep > step.id;
 
@@ -99,17 +107,17 @@ export default function TranscriptDrawer({
                         >
                           <button
                             className={`
-                                  flex size-9 items-center justify-center rounded-full border
-                                  transition-colors
-                                  ${
-                                    isActive
-                                      ? "border-accent bg-accent text-accent-foreground"
-                                      : isCompleted
-                                        ? "border-success bg-success text-success-foreground"
-                                        : "border-default-300 text-default-500"
-                                  }
-                                  disabled:cursor-not-allowed disabled:opacity-40
-                                `}
+                              flex size-9 items-center justify-center rounded-full border
+                              transition-colors
+                              ${
+                                isActive
+                                  ? "border-accent bg-accent text-accent-foreground"
+                                  : isCompleted
+                                    ? "border-success bg-success text-success-foreground"
+                                    : "border-default-300 text-default-500"
+                              }
+                              disabled:cursor-not-allowed disabled:opacity-40
+                            `}
                             disabled={!canAccessStep(step.id)}
                             type="button"
                             onClick={() => {
@@ -134,10 +142,6 @@ export default function TranscriptDrawer({
                           >
                             {step.label}
                           </Typography>
-
-                          {index < steps.length - 1 && (
-                            <div className="hidden" />
-                          )}
                         </div>
                       );
                     })}
@@ -175,6 +179,7 @@ export default function TranscriptDrawer({
                     <DiarizationRecognitionComponent
                       audioId={audioId}
                       onDiarizingChange={setIsDiarizing}
+                      onTranscriptRefresh={onTranscriptRefresh}
                     />
                   )}
                 </Drawer.Body>
@@ -183,6 +188,7 @@ export default function TranscriptDrawer({
                   <Button slot="close" variant="secondary">
                     Cancel
                   </Button>
+
                   {activeStep > 1 && (
                     <Button variant="secondary" onPress={previousStep}>
                       <ChevronLeft className="size-4" />
@@ -209,9 +215,7 @@ export default function TranscriptDrawer({
                   {activeStep === 3 && (
                     <Button
                       isDisabled={isDiarizing}
-                      onPress={() => {
-                        // Finish action
-                      }}
+                      onPress={() => setDrawerOpen(false)}
                     >
                       Finish
                     </Button>

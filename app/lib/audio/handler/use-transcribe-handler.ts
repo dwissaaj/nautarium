@@ -1,13 +1,17 @@
+
 "use client";
 
-import { useState, createElement } from "react";
+import { useCallback, useState } from "react";
+import { createElement } from "react";
 import { toast } from "@heroui/react";
 import { AlertCircle } from "lucide-react";
 
 import { asrApi } from "../api/asr-api";
 import { TranscriptResults } from "../audio.dto";
-
-import { normalizeError, type ErrorResponse } from "@/app/lib/response/error";
+import {
+  normalizeError,
+  type ErrorResponse,
+} from "@/app/lib/response/error";
 
 function showErrorToast(error: ErrorResponse) {
   toast(error.describe, {
@@ -26,48 +30,43 @@ export function useTranscribeResultsHandler() {
 
   const [error, setError] = useState<ErrorResponse | null>(null);
 
-  async function loadTranscriptResults(
-    audioId: string,
-  ): Promise<TranscriptResults | null> {
-    if (!audioId) {
-      setTranscriptResults(null);
-      setError(null);
-
-      return null;
-    }
-
-    setIsLoadingTranscriptResults(true);
-    setError(null);
-
-    try {
-      const result = await asrApi.getTranscriptResults(audioId);
-
-      if (!result) {
+  const loadTranscriptResults = useCallback(
+    async (audioId: string): Promise<TranscriptResults | null> => {
+      if (!audioId) {
         setTranscriptResults(null);
-
+        setError(null);
         return null;
       }
 
-      setTranscriptResults(result);
+      setIsLoadingTranscriptResults(true);
+      setError(null);
 
-      return result;
-    } catch (err) {
-      const normalizedError = normalizeError(err, {
-        code: 2000,
-        describe: "Failed to retrieve transcript results.",
-        location: "audio::asr::transcript_results",
-        priority: "high",
-      });
+      try {
+        const result = await asrApi.getTranscriptResults(audioId);
 
-      setError(normalizedError);
-      setTranscriptResults(null);
-      showErrorToast(normalizedError);
+        setTranscriptResults(result ?? null);
 
-      return null;
-    } finally {
-      setIsLoadingTranscriptResults(false);
-    }
-  }
+        return result;
+      } catch (err) {
+        const normalizedError = normalizeError(err, {
+          code: 2000,
+          describe: "Failed to retrieve transcript results.",
+          location: "audio::asr::transcript_results",
+          priority: "high",
+        });
+
+        setError(normalizedError);
+        setTranscriptResults(null);
+
+        showErrorToast(normalizedError);
+
+        return null;
+      } finally {
+        setIsLoadingTranscriptResults(false);
+      }
+    },
+    [],
+  );
 
   return {
     transcriptResults,

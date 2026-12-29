@@ -1,11 +1,14 @@
+
 export interface Transcription {
   id: string;
   audioId: string;
   text: string;
   language: string | null;
 }
+
 export interface TranscriptResultSegment {
   id: string;
+  diarizationSegmentId: string | null;
   start: number;
   end: number;
   text: string;
@@ -23,11 +26,20 @@ export interface TranscriptResults {
   segments: TranscriptResultSegment[];
   speakers: TranscriptResultSpeaker[];
 }
+
 export interface DiarizationSegment {
   start: number;
   end: number;
   speaker: string;
 }
+
+export interface DiarizationResultSegment {
+  id: string;
+  start: number;
+  end: number;
+  speaker: string;
+}
+
 export interface TranscriptionLog {
   audioId: string;
   stage: string;
@@ -49,7 +61,6 @@ export interface AudioFileMetadata {
   fileFormat: string | null;
   fileSize: number;
 }
-
 
 export interface AudioTimelineProps {
   currentTime: number;

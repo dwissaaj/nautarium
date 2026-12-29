@@ -1,9 +1,12 @@
 
 import { invoke } from "@tauri-apps/api/core";
 
-import type { DiarizationSegment } from "../audio.dto";
-import { SuccessResponse } from "../../response/success";
+import type {
+  DiarizationSegment,
+  DiarizationResultSegment,
+} from "../audio.dto";
 
+import { SuccessResponse } from "../../response/success";
 
 export const diarizationApi = {
   loadModel(): Promise<SuccessResponse> {
@@ -17,6 +20,40 @@ export const diarizationApi = {
     return invoke("diarize_audio", {
       audioId,
       numSpeakers: numSpeakers ?? null,
+    });
+  },
+
+  getDiarizationSegments(
+    audioId: string,
+  ): Promise<DiarizationResultSegment[]> {
+    return invoke("get_diarization_segments", {
+      audioId,
+    });
+  },
+
+  updateSpeaker(
+    audioId: string,
+    speakerId: string,
+    displayName: string,
+    color: string,
+  ): Promise<void> {
+    return invoke("update_speaker", {
+      audioId,
+      speakerId,
+      displayName,
+      color,
+    });
+  },
+
+  reassignSpeaker(
+    audioId: string,
+    diarizationSegmentId: string,
+    speakerId: string,
+  ): Promise<void> {
+    return invoke("reassign_diarization_speaker", {
+      audioId,
+      diarizationSegmentId,
+      speakerId,
     });
   },
 };

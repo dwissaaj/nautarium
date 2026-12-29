@@ -2,8 +2,11 @@
 use duckdb::params;
 use serde::Serialize;
 use tauri::State;
-use crate::response::error_code::error_response::{ErrorResponse,ErrorPriority};
 
+use crate::response::error_code::error_response::{
+    ErrorResponse,
+    ErrorPriority,
+};
 use crate::ProjectState;
 use crate::audio::asr::store::audio_error;
 
@@ -11,6 +14,7 @@ use crate::audio::asr::store::audio_error;
 #[serde(rename_all = "camelCase")]
 pub struct TranscriptResultSegment {
     pub id: String,
+    pub diarization_segment_id: Option<String>,
     pub start: f64,
     pub end: f64,
     pub text: String,
@@ -33,12 +37,20 @@ pub struct TranscriptResults {
     pub speakers: Vec<TranscriptResultSpeaker>,
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiarizationResultSegment {
+    pub id: String,
+    pub start: f64,
+    pub end: f64,
+    pub speaker: String,
+}
+
 #[tauri::command]
 pub fn get_transcript_results(
     audio_id: String,
     state: State<'_, ProjectState>,
 ) -> Result<TranscriptResults, ErrorResponse> {
-    // Access the active project.
     let active = state.active.lock().map_err(|error| {
         audio_error(
             3017,
@@ -59,12 +71,12 @@ pub fn get_transcript_results(
 
     let connection = &project.connection;
 
-    // Retrieve transcript segments and their assigned speakers.
     let mut segment_statement = connection
         .prepare(
             "
             SELECT
                 t.id,
+                t.diarization_segment_id,
                 t.start_time,
                 t.end_time,
                 t.text,
@@ -91,10 +103,11 @@ pub fn get_transcript_results(
         .query_map(params![audio_id], |row| {
             Ok(TranscriptResultSegment {
                 id: row.get(0)?,
-                start: row.get(1)?,
-                end: row.get(2)?,
-                text: row.get(3)?,
-                speaker: row.get(4)?,
+                diarization_segment_id: row.get(1)?,
+                start: row.get(2)?,
+                end: row.get(3)?,
+                text: row.get(4)?,
+                speaker: row.get(5)?,
             })
         })
         .map_err(|error| {
@@ -119,7 +132,6 @@ pub fn get_transcript_results(
         })?);
     }
 
-    // Retrieve all speakers belonging to this audio.
     let mut speaker_statement = connection
         .prepare(
             "
@@ -181,4 +193,293 @@ pub fn get_transcript_results(
         segments,
         speakers,
     })
+}
+
+#[tauri::command]
+pub fn get_diarization_segments(
+    audio_id: String,
+    state: State<'_, ProjectState>,
+) -> Result<Vec<DiarizationResultSegment>, ErrorResponse> {
+    let active = state.active.lock().map_err(|error| {
+        audio_error(
+            3017,
+            "Unable to access the active project.",
+            error.to_string(),
+            ErrorPriority::High,
+        )
+    })?;
+
+    let project = active.as_ref().ok_or_else(|| {
+        audio_error(
+            3018,
+            "No active project is open.",
+            "get_diarization_segments requires an active project.".to_string(),
+            ErrorPriority::Medium,
+        )
+    })?;
+
+    let mut statement = project.connection
+        .prepare(
+            "
+            SELECT
+                d.id,
+                d.start_time,
+                d.end_time,
+                s.speaker_label
+            FROM diarization_segments d
+            INNER JOIN speakers s
+                ON d.speaker_id = s.id
+            WHERE d.audio_id = ?
+            ORDER BY d.start_time ASC
+            ",
+        )
+        .map_err(|error| {
+            audio_error(
+                3028,
+                "Unable to prepare diarization segments query.",
+                error.to_string(),
+                ErrorPriority::Medium,
+            )
+        })?;
+
+    let rows = statement
+        .query_map(params![audio_id], |row| {
+            Ok(DiarizationResultSegment {
+                id: row.get(0)?,
+                start: row.get(1)?,
+                end: row.get(2)?,
+                speaker: row.get(3)?,
+            })
+        })
+        .map_err(|error| {
+            audio_error(
+                3029,
+                "Unable to retrieve diarization segments.",
+                error.to_string(),
+                ErrorPriority::Medium,
+            )
+        })?;
+
+    let mut segments = Vec::new();
+
+    for row in rows {
+        segments.push(row.map_err(|error| {
+            audio_error(
+                3029,
+                "Unable to read diarization segment.",
+                error.to_string(),
+                ErrorPriority::Medium,
+            )
+        })?);
+    }
+
+    Ok(segments)
+}
+
+#[tauri::command]
+pub fn update_speaker(
+    audio_id: String,
+    speaker_id: String,
+    display_name: String,
+    color: String,
+    state: State<'_, ProjectState>,
+) -> Result<(), ErrorResponse> {
+    let active = state.active.lock().map_err(|error| {
+        audio_error(
+            3017,
+            "Unable to access the active project.",
+            error.to_string(),
+            ErrorPriority::High,
+        )
+    })?;
+
+    let project = active.as_ref().ok_or_else(|| {
+        audio_error(
+            3018,
+            "No active project is open.",
+            "update_speaker requires an active project.".to_string(),
+            ErrorPriority::Medium,
+        )
+    })?;
+
+    let display_name = display_name.trim();
+
+    if display_name.is_empty() {
+        return Err(audio_error(
+            3030,
+            "Speaker name cannot be empty.",
+            "A non-empty display name is required.".to_string(),
+            ErrorPriority::Low,
+        ));
+    }
+
+    let valid_color = color.len() == 7
+        && color.starts_with('#')
+        && color[1..].chars().all(|character| character.is_ascii_hexdigit());
+
+    if !valid_color {
+        return Err(audio_error(
+            3031,
+            "Invalid speaker color.",
+            "Speaker color must be a hexadecimal color such as #3B82F6.".to_string(),
+            ErrorPriority::Low,
+        ));
+    }
+
+    let connection = &project.connection;
+
+    let speaker_exists: i64 = connection
+        .query_row(
+            "
+            SELECT COUNT(*)
+            FROM speakers
+            WHERE id = ? AND audio_id = ?
+            ",
+            params![speaker_id, audio_id],
+            |row| row.get(0),
+        )
+        .map_err(|error| {
+            audio_error(
+                3032,
+                "Unable to validate speaker.",
+                error.to_string(),
+                ErrorPriority::Medium,
+            )
+        })?;
+
+    if speaker_exists == 0 {
+        return Err(audio_error(
+            3033,
+            "Speaker not found.",
+            "The requested speaker does not belong to this audio file.".to_string(),
+            ErrorPriority::Medium,
+        ));
+    }
+
+    connection
+        .execute(
+            "
+            UPDATE speakers
+            SET
+                display_name = ?,
+                color = ?,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND audio_id = ?
+            ",
+            params![display_name, color, speaker_id, audio_id],
+        )
+        .map_err(|error| {
+            audio_error(
+                3034,
+                "Unable to update speaker.",
+                error.to_string(),
+                ErrorPriority::Medium,
+            )
+        })?;
+
+    Ok(())
+}
+
+#[tauri::command]
+pub fn reassign_diarization_speaker(
+    audio_id: String,
+    diarization_segment_id: String,
+    speaker_id: String,
+    state: State<'_, ProjectState>,
+) -> Result<(), ErrorResponse> {
+    let active = state.active.lock().map_err(|error| {
+        audio_error(
+            3017,
+            "Unable to access the active project.",
+            error.to_string(),
+            ErrorPriority::High,
+        )
+    })?;
+
+    let project = active.as_ref().ok_or_else(|| {
+        audio_error(
+            3018,
+            "No active project is open.",
+            "reassign_diarization_speaker requires an active project.".to_string(),
+            ErrorPriority::Medium,
+        )
+    })?;
+
+    let connection = &project.connection;
+
+    let speaker_exists: i64 = connection
+        .query_row(
+            "
+            SELECT COUNT(*)
+            FROM speakers
+            WHERE id = ? AND audio_id = ?
+            ",
+            params![speaker_id, audio_id],
+            |row| row.get(0),
+        )
+        .map_err(|error| {
+            audio_error(
+                3032,
+                "Unable to validate speaker.",
+                error.to_string(),
+                ErrorPriority::Medium,
+            )
+        })?;
+
+    if speaker_exists == 0 {
+        return Err(audio_error(
+            3033,
+            "Speaker not found.",
+            "The selected speaker does not belong to this audio file.".to_string(),
+            ErrorPriority::Medium,
+        ));
+    }
+
+    let segment_exists: i64 = connection
+        .query_row(
+            "
+            SELECT COUNT(*)
+            FROM diarization_segments
+            WHERE id = ? AND audio_id = ?
+            ",
+            params![diarization_segment_id, audio_id],
+            |row| row.get(0),
+        )
+        .map_err(|error| {
+            audio_error(
+                3035,
+                "Unable to validate diarization segment.",
+                error.to_string(),
+                ErrorPriority::Medium,
+            )
+        })?;
+
+    if segment_exists == 0 {
+        return Err(audio_error(
+            3036,
+            "Diarization segment not found.",
+            "The requested segment does not belong to this audio file.".to_string(),
+            ErrorPriority::Medium,
+        ));
+    }
+
+    connection
+        .execute(
+            "
+            UPDATE diarization_segments
+            SET speaker_id = ?
+            WHERE id = ? AND audio_id = ?
+            ",
+            params![speaker_id, diarization_segment_id, audio_id],
+        )
+        .map_err(|error| {
+            audio_error(
+                3037,
+                "Unable to reassign speaker.",
+                error.to_string(),
+                ErrorPriority::Medium,
+            )
+        })?;
+
+    Ok(())
 }
