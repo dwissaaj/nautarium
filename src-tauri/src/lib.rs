@@ -26,7 +26,9 @@ use crate::database::asr::transcribe::get_data::{
     update_speaker,
     reassign_diarization_speaker,
 };
-
+use crate::database::asr::transcribe::update_data::{
+    update_transcript_segment
+};
 use crate::project::project::{
     create_project,
     open_project,
@@ -84,7 +86,8 @@ pub fn run() {
             get_diarization_segments,
             update_speaker,
             reassign_diarization_speaker,
-            get_audio_playback_source
+            get_audio_playback_source,
+            update_transcript_segment
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tauri application");

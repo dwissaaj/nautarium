@@ -25,4 +25,16 @@ export const asrApi = {
       audioId,
     });
   },
+
+  updateTranscriptSegment(
+    audioId: string,
+    segmentId: string,
+    text: string,
+  ): Promise<void> {
+    return invoke("update_transcript_segment", {
+      audioId,
+      segmentId,
+      text,
+    });
+  },
 };
